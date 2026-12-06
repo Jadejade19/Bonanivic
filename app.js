@@ -44,14 +44,23 @@ const letters = L => L.map(circ).join(L.length > 2 ? ", " : " et ").replace(/, (
 const norm = s => String(s).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
 
 
-// ======================== Images du cours rangées dans des « paquets » (packs/*.bin) ========================
+// ======================== Images du cours rangées dans des « paquets » (packs/*.bin ou *.bin) ========================
 // Version légère : moins de fichiers. Chaque image est un morceau d'un paquet, retrouvé grâce à packs-index.js.
 const PKX = window.PKX || null, PKB = new Map(), PKU = new Map();
 const pkHtml = h => PKX ? String(h).replace(/ src="((?:phys|maths)\/[^"]+\.png)"/g, ' data-pk="$1"') : h;
+// les paquets peuvent être dans le dossier « packs » ou à côté de index.html (envoi par le site GitHub, qui aplatit les dossiers)
+let PKDIR = null; const PKDIRS = ["", "packs/"];
+function pkGet(dir, name) { return new Promise((ok, ko) => { const x = new XMLHttpRequest(); x.open("GET", dir + name + ".bin"); x.responseType = "arraybuffer"; x.onload = () => x.status === 200 || (x.status === 0 && x.response && x.response.byteLength) ? ok(x.response) : ko(new Error("paquet " + name)); x.onerror = () => ko(new Error("paquet " + name)); x.send(); }); }
+async function pkTry(name) { // d'abord l'endroit qui a déjà marché, puis les autres
+  const dirs = PKDIR === null ? PKDIRS : [PKDIR, ...PKDIRS.filter(d => d !== PKDIR)];
+  for (const d of dirs) { try { const b = await pkGet(d, name); PKDIR = d; return b; } catch {} }
+  throw new Error("paquet " + name);
+}
 function pkBuf(name) {
-  if (!PKB.has(name)) { const p = new Promise((ok, ko) => { const x = new XMLHttpRequest(); x.open("GET", "packs/" + name + ".bin"); x.responseType = "arraybuffer"; x.onload = () => x.status === 200 || (x.status === 0 && x.response && x.response.byteLength) ? ok(x.response) : ko(new Error("paquet " + name)); x.onerror = () => ko(new Error("paquet " + name)); x.send(); }); PKB.set(name, p); p.catch(() => PKB.delete(name)); if (PKB.size > 10) PKB.delete(PKB.keys().next().value); }
+  if (!PKB.has(name)) { const p = pkTry(name); PKB.set(name, p); p.catch(() => PKB.delete(name)); if (PKB.size > 10) PKB.delete(PKB.keys().next().value); }
   return PKB.get(name);
 }
+const pkFiles = () => [...new Set(Object.values(PKX).map(e => (PKDIR || "") + e[0] + ".bin"))];
 async function pkUrl(k) { if (PKU.has(k)) return PKU.get(k); const e = PKX[k]; if (!e) throw new Error(k); const b = await pkBuf(e[0]); const u = URL.createObjectURL(new Blob([new Uint8Array(b, e[1], e[2])], { type: "image/png" })); PKU.set(k, u); return u; }
 function hydratePk(root = document) {
   if (!PKX) return;
@@ -93,7 +102,7 @@ function catchUp() {
   const L = [np && plural(np, "animal", "animaux"), got.kid && plural(got.kid, "enfant"), got.kib && plural(got.kib, "croquette"), got.gift && "1 cadeau", acc && plural(acc, "accessoire"), gear && plural(gear, "accessoire") + " de compagnon"].filter(Boolean);
   return { n: g + b, won: L.length ? `Tu as gagné : ${L.join(", ")} !` : "" };
 }
-const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1, STANDALONE = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true, CNAME = "jadmathsl-v1";
+const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1, STANDALONE = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true, CNAME = "jadmathsl-v2";
 let SESSION = null;
 let MSG = "";
 
@@ -106,8 +115,10 @@ const cap = s => { s = String(s ?? ""); return s.charAt(0).toUpperCase() + s.sli
 // ---------- Filtres : chaque onglet (Tout, Physique, Chimie, Maths) garde les siens ----------
 const F0 = () => ({ fiches: [], clk: [], pic: "", kd: [], qt: [] });
 const filt = tab => { const F = SET.filt[tab] ||= F0(); for (const k in F0()) if (F[k] === undefined) F[k] = F0()[k]; return F; };
-const inFilters = (q, F) => (!F.fiches.length || F.fiches.includes(q.f))
-  && (q.c === "maths" ? (!F.kd.length || F.kd.includes(mKind(q.kd))) && (!F.qt.length || F.qt.includes(q.qt)) : (!F.clk.length || F.clk.includes(q.clk)) && (!F.pic || q.pic === F.pic));
+// dans l'onglet « Tout » : un choix propre aux maths (type de résultat, de question) écarte la physique-chimie, et inversement (durée, pictogramme), sauf si les deux matières ont un choix
+const inFilters = (q, F) => { const pf = F.clk.length || F.pic, mf = F.kd.length || F.qt.length;
+  return (!F.fiches.length || F.fiches.includes(q.f))
+  && (q.c === "maths" ? !(pf && !mf) && (!F.kd.length || F.kd.includes(mKind(q.kd))) && (!F.qt.length || F.qt.includes(q.qt)) : !(mf && !pf) && (!F.clk.length || F.clk.includes(q.clk)) && (!F.pic || q.pic === F.pic)); };
 function questionsOf(tab, filtOn = true) {
   const t = TABS.find(x => x.id === tab), F = filtOn && t ? filt(t.id) : null;
   return QS.filter(q => (!t || !t.cat || q.c === t.cat) && (!F || inFilters(q, F)));
@@ -1223,17 +1234,19 @@ function render() {
 function openZone(z) { ZOPEN = z; modal(`<h2>${esc(ZONES[z])}</h2>${zonePanel(z)}<div class="actions center"><button data-act="closeM">Fermer</button></div>`); }
 
 const offPacks = () => [...new Set(Object.values(GIFT.TAB).map(a => a.pack))];
+const pkWhere = async () => { if (typeof PKX !== "undefined" && PKX && PKDIR === null) await pkBuf(Object.values(PKX)[0][0]).catch(() => {}); };
 // toutes les images du cours : cahier de physique-chimie (énoncés, réponses, corrigés, pages) et maths (éléments, pages)
 function courseFiles() {
-  if (courseFiles.L) return courseFiles.L; if (PKX) return (courseFiles.L = [...new Set(Object.values(PKX).map(e => "packs/" + e[0] + ".bin"))]); const S = new Set();
+  if (courseFiles.L) return courseFiles.L; if (PKX) return pkFiles(); const S = new Set();
   P.fiches.forEach(f => { if (f.intro) S.add(f.intro); });
   P.ents.forEach(e => { S.add(e.img); (e.intro || []).forEach(x => S.add(x)); e.subs.forEach(s => { if (s.a) S.add(s.a); (s.c || []).forEach(x => S.add(x)); }); });
   for (let pn = 0; pn < P.npages; pn++) S.add(pageImg(pn));
   MX.items.forEach(o => S.add(mImg(o))); MX.chapters.forEach(c => { for (let pn = 1; pn <= c.np; pn++) S.add(mPage(c.n, pn)); });
   return (courseFiles.L = [...S]);
 }
-async function courseCached(c) { const L = courseFiles(), keys = new Set((await c.keys()).map(r => new URL(r.url).pathname)), base = new URL(".", location.href).pathname; return [L.filter(u => keys.has(base + u)).length, L.length]; }
+async function courseCached(c) { await pkWhere(); const L = courseFiles(), keys = new Set((await c.keys()).map(r => new URL(r.url).pathname)), base = new URL(".", location.href).pathname; return [L.filter(u => keys.has(base + u)).length, L.length]; }
 async function dlCourse(el, also) { // télécharge les images manquantes, 6 à la fois
+  await pkWhere();
   const c = await caches.open(CNAME).catch(() => null); if (!c) { toast("Hors ligne indisponible dans ce navigateur."); return; }
   const base = new URL(".", location.href).pathname, keys = new Set((await c.keys()).map(r => new URL(r.url).pathname)), L = courseFiles().filter(u => !keys.has(base + u)), tot = courseFiles().length; let done = tot - L.length, bad = 0, i = 0;
   el.disabled = true; const show = () => { el.textContent = `Téléchargement… ${done} / ${tot}`; };
@@ -1413,14 +1426,8 @@ document.addEventListener("keydown", e => {
 // reprise de la série laissée en cours, même après fermeture de l'application
 { const s = load(K_SESS, null); if (s && Array.isArray(s.ids) && s.ids.every(id => BY_ID[id]) && s.pos < s.ids.length) SESSION = s; }
 window.addEventListener("hashchange", render);
-document.addEventListener("toggle", e => { if (e.target.id === "gal") GALOPEN = e.target.open; if (e.target.id in OPENS) { const was = OPENS[e.target.id]; OPENS[e.target.id] = e.target.open; if (e.target.open && !was && e.target.childElementCount < 2) { render(); return; } } if (e.target.open) { hydrateImgs(); hydrateArts(); } }, true);
-if (WARD.spent === null) WARD.spent = Math.max(0, xp() - START_XP); save(K_WARD, WARD);
-SEEN = load(K_SEEN, null); if (!Array.isArray(SEEN)) markSeen();
-// reprise de la série laissée en cours, même après fermeture de l'application
-{ const s = load(K_SESS, null); if (s && Array.isArray(s.ids) && s.ids.every(id => BY_ID[id]) && s.pos < s.ids.length) SESSION = s; }
-window.addEventListener("hashchange", render);
 document.addEventListener("toggle", e => { if (e.target.id === "gal") GALOPEN = e.target.open; if (e.target.id in OPENS) { const was = OPENS[e.target.id]; OPENS[e.target.id] = e.target.open; if (e.target.open && !was && e.target.childElementCount < 2) { render(); return; } } if (e.target.open) { hydrateArts(); hydratePk(); } }, true);
-if (WARD.spent === null) WARD.spent = 0; save(K_WARD, WARD);
+if (WARD.spent === null) WARD.spent = Math.max(0, xp() - START_XP); save(K_WARD, WARD);
 SEEN = load(K_SEEN, null); if (!Array.isArray(SEEN)) markSeen();
 const retro = syncLevel(); save(K_DAILY, DAILY); save(K_TAB, TAB);
 const away = catchUp();
