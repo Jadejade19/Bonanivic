@@ -103,7 +103,7 @@ function catchUp() {
   const L = [np && plural(np, "animal", "animaux"), got.kid && plural(got.kid, "enfant"), got.kib && plural(got.kib, "croquette"), got.gift && "1 cadeau", acc && plural(acc, "accessoire"), gear && plural(gear, "accessoire") + " de compagnon"].filter(Boolean);
   return { n: g + b, won: L.length ? `Tu as gagné : ${L.join(", ")} !` : "" };
 }
-const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1, STANDALONE = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true, CNAME = "jadmathsl-v3";
+const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1, STANDALONE = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true, CNAME = "jadmathsl-v5";
 let SESSION = null;
 let MSG = "";
 
@@ -153,13 +153,13 @@ const ficheQs = n => QS.filter(q => q.f === n);
 const entQs = id => QBY[id] || [];
 const entMeta = e => `${CLOCK(e.clk)}${e.pic ? ` <span class="pic" title="${esc(PIC_LABEL[e.pic])}">${PIC[e.pic]}</span>` : ""}`;
 // l'entraînement tel qu'il est dans le cahier ; cur = sous-question en cours (les suivantes sont cachées), -1 = tout montrer avec les réponses
-function blockFig(e, cur, showCur) {
+function blockFig(e, cur, showCur) { // cur = -2 : l'énoncé seul, sans aucune réponse
   const W = e.w, H = e.h, pc = (v, t) => (v / t * 100).toFixed(3) + "%", box = r => `left:${pc(r[0], W)};top:${pc(r[1], H)};width:${pc(r[2] - r[0], W)};height:${pc(r[3] - r[1], H)}`;
   let ov = "";
   e.subs.forEach((s, i) => {
     if (cur >= 0 && i > cur && s.mask) ov += `<div class="ov mask" style="${box(s.mask)}"><span>${s.l ? s.l + ")" : ""} plus tard…</span></div>`;
     if (cur >= 0 && i === cur && e.subs.length > 1 && s.band) ov += `<div class="ov cur" style="${box(s.band)}"></div>`;
-    if (s.box && s.a && (cur < 0 || i < cur || (i === cur && showCur))) ov += `<img class="ov ans" src="${s.a}" alt="Réponse ${esc(s.l)}" style="${box(s.box)}">`;
+    if (s.box && s.a && (cur === -1 || (cur >= 0 && (i < cur || (i === cur && showCur))))) ov += `<img class="ov ans" src="${s.a}" alt="Réponse ${esc(s.l)}" style="${box(s.box)}">`;
   });
   return `<div class="blk"><img class="blkimg" src="${e.img}" alt="Entraînement ${esc(e.id)} du cahier" width="${W}" height="${H}" loading="lazy">${ov}</div>`;
 }
@@ -193,7 +193,7 @@ function viewFicheP(n) {
   const f = FICHE[n]; if (!f) return `<div class="card">Fiche introuvable. <a href="#/cours">Retour</a></div>`;
   const ents = P.ents.filter(e => e.f === n), s = stats(ficheQs(n)); let sec = null, out = "";
   for (const e of ents) {
-    if (e.sec !== sec) { if (sec !== null) out += `</div>`; sec = e.sec; out += `<h3 class="th">${esc(sec || "Entraînements")}</h3><div class="list">`; }
+    if (e.sec !== sec) { if (sec !== null) out += `</div>`; sec = e.sec; out += `<h3 class="th">${esc(sec || "Entraînements")}</h3>${sectGift(n + "|" + (sec || ""))}<div class="list">`; }
     out += `<a href="#/ent/${e.id}"><span><b>${esc(e.id)}</b> ${esc(e.t)} <span class="meta">${entMeta(e)}</span></span>${dotOf(entQs(e.id))}</a>`;
   }
   if (sec !== null) out += `</div>`;
@@ -209,12 +209,13 @@ function viewEnt(id) {
   const f = FICHE[e.f], i = P.ents.indexOf(e), prev = P.ents[i - 1], next = P.ents[i + 1], qs = entQs(id);
   return `<p><a href="#/fiche/${e.f}">← Fiche ${e.f} · ${esc(f.t)}</a></p>
     <section class="card"><div class="qtop"><span class="tag">${esc(e.sec || f.t)}</span><span class="meta">${entMeta(e)}</span></div>
-      <h2 style="margin-top:8px">Entraînement ${esc(e.id)} · ${esc(e.t)}</h2>${introHtml(e, true)}${blockFig(e, -1)}
-      <p class="small">Les réponses du cahier sont posées dans les cadres. Touche une image pour l'agrandir.</p>
-      <div class="actions">${qs.length ? `<button class="primary" data-act="entQuiz" data-e="${esc(e.id)}">M'interroger sur cet entraînement (${qs.length})</button>` : ""}</div></section>
-    ${e.subs.map(s => `<section class="card"><h3>${s.l ? `Question ${esc(s.l)})` : "Réponse"} ${s.qid ? dotOf([BY_ID[s.qid]]) : ""}</h3>
-      <div class="ansbox"><b>Réponse du cahier</b>${ansHtml(s)}</div>
-      <details><summary>Corrigé détaillé</summary>${corrHtml(s)}</details></section>`).join("")}
+      <h2 style="margin-top:8px">Entraînement ${esc(e.id)} · ${esc(e.t)}</h2>${introHtml(e, true)}${blockFig(e, -2)}
+      <p class="small">L'énoncé sans les réponses : cherche d'abord, puis ouvre les réponses une par une plus bas. Touche une image pour l'agrandir.</p>
+      <div class="actions">${qs.length ? `<button class="primary" data-act="entQuiz" data-e="${esc(e.id)}">M'interroger sur cet entraînement (${qs.length}), dans l'ordre</button>` : ""}</div></section>
+    ${e.subs.map(s => `<section class="card"><h3>${s.l ? `Question ${esc(s.l)})` : "La question"} ${s.qid ? dotOf([BY_ID[s.qid]]) : ""}</h3>
+      <details class="corr"><summary>Voir la réponse du cahier</summary><div class="ansbox">${ansHtml(s)}</div></details>
+      <details class="corr"><summary>Voir le corrigé détaillé</summary>${corrHtml(s)}</details></section>`).join("")}
+    <details class="card fold"><summary>L'énoncé avec toutes les réponses dans les cadres</summary>${blockFig(e, -1)}</details>
     <section class="card"><h3>Pages du cahier</h3>${entPages(e).map(([pn, w]) => pageLink(pn, w)).join("")}</section>
     <div class="actions">${prev ? `<a class="btn" href="#/ent/${prev.id}">← ${esc(prev.id)}</a>` : ""}${next ? `<a class="btn" href="#/ent/${next.id}">${esc(next.id)} →</a>` : ""}</div>`;
 }
@@ -451,6 +452,7 @@ const MAX_BABIES = 3, FEED_FOR_BABY = 5;
 syncDaily(); save(K_PET, PET);
 // 1er enfant : une « L » ; 2e : « H » ; 5e : « W » ; puis au hasard, avec au moins deux enfants entre deux « L »
 function nextKid(pool) {
+  { const T = pool.find(a => a.totor), n0 = PET.kids.length; if (T && (!n0 || !PET.kids.slice(Math.floor(n0 / 5) * 5).some(id => (ANIMAL_BY_ID[id] || {}).theme === "victor"))) return T; } // Totor le Taureau : toujours le tout premier enfant
   const has = g => PET.kids.some(id => ANIMAL_BY_ID[id].tag === g), L = pool.filter(a => a.tag === "L"), W = pool.filter(a => a.tag === "W"), H = pool.filter(a => a.tag === "H"), near = PET.kids.slice(-2).some(id => ANIMAL_BY_ID[id].tag === "L"), rest0 = pool.filter(a => a.tag !== "W" && a.tag !== "J" || has("W")), rest1 = near ? rest0.filter(a => a.tag !== "L") : rest0, rest2 = rest1.length ? rest1 : rest0, rest3 = PET.kids.length < 10 ? rest2.filter(a => !/^rigolo-courage-/.test(a.id)) : rest2, rest = rest3.length ? rest3 : rest2;
   if (!has("L") && L.length) return pickOne(L); if (PET.kids.length && !has("H") && H.length) return H[0]; if (PET.kids.length >= 4 && !has("W") && W.length) return W[0];
   // Victor (duos compris) : un parmi les 5 premiers enfants, puis un dans chaque groupe de 5 ; jamais deux dans le même groupe
@@ -528,8 +530,8 @@ const babiesSvg = (id, cls = "pet-svg baby", stage = false) => Array.from({ leng
 function toast(html, kind = "") { document.querySelectorAll(".toast").forEach(x => x.remove()); const t = document.createElement("div"); t.className = "toast " + kind; t.setAttribute("role", "status"); t.innerHTML = html; document.body.appendChild(t); setTimeout(() => t.classList.add("out"), 2600); setTimeout(() => t.remove(), 3100); }
 
 // le compagnon vient parler à l'écran
-function petSays(text) {
-  document.querySelectorAll(".petpop").forEach(x => x.remove()); const a = ANIMAL_BY_ID[PET.companion] || ANIMAL_BY_ID[PET.flyer]; if (!text) return; if (!a) return toast(esc(text), "ok");
+function petSays(text) { // le compagnon, ou l'enfant de la garderie (une fois sur deux), vient parler
+  document.querySelectorAll(".petpop").forEach(x => x.remove()); const pa = ANIMAL_BY_ID[PET.companion] || ANIMAL_BY_ID[PET.flyer], ka = ANIMAL_BY_ID[PET.kid], a = ka && (!pa || Math.random() < .5) ? ka : pa; if (!text) return; if (!a) return toast(esc(text), "ok");
   const d = document.createElement("div"); d.className = "petpop"; d.setAttribute("role", "status"); d.innerHTML = `<div class="bubble">${esc(text)}</div>${petSvg(a, "pet-svg")}`; document.body.appendChild(d);
   setTimeout(() => d.classList.add("out"), 4200); setTimeout(() => d.remove(), 4800);
 }
@@ -626,44 +628,55 @@ function endPlay(S) { // fin de partie : bonheur (pour les deux compagnons), et 
 }
 // ---------- « C'est quoi X ? » : selon son âge, l'enfant pose 0, 1, 2 ou 3 questions par jour ----------
 const KIDH = [.22, .27, .36, .46, .58, .8]; // taille de l'enfant par rapport au personnage, à chaque étape de sa vie
-const ASKN = [0, 1, 1, 2, 3, 3], KIB_NERF = 25; // bébé : rien ; rampe : une partie de chapitre (25 croquettes) ; debout 1, joue 2, grand 3, encore plus grand 3 entraînements ou éléments du cours (un bonbon chacun)
+const ASKN = [1, 1, 2, 2, 3, 3], KIB_NERF = 25; // bébé : rien ; rampe : une partie de chapitre (25 croquettes) ; debout 1, joue 2, grand 3, encore plus grand 3 entraînements ou éléments du cours (un bonbon chacun)
 const ASKABLE = Object.keys(QBY).filter(k => QBY[k].length >= 2); // un entraînement, ou un élément du cours de maths
 const askName = k => MIT[k] ? `${mTitle(MIT[k])}, chapitre ${MIT[k].ch}` : ENT[k] ? `l'entraînement ${k} : ${ENT[k].t}` : k;
 const NERVES = Object.keys(SECT).filter(k => SECT[k].ids.length >= 3); // une partie de fiche ou de chapitre
 const nerveIds = k => SECT[k].ids.slice(0, 20);
 const nerveName = k => `${SECT[k].t} (${FICHE[SECT[k].f].maths ? "maths, chapitre " + FICHE[SECT[k].f].ch : "fiche " + SECT[k].f})`;
 PET.candy = Math.max(0, PET.candy || 0);
+// à chaque âge sa question et sa récompense : bébé une question rapide (croquettes), puis des questions plus longues, pour des bonbons
+const ASKR = [ // horloges (physique-chimie) · types de question de maths · bonbons · croquettes · ce que dit l'enfant
+  { clk: [1], qt: ["n"], candy: 0, kib: 10, say: "Areuh ? C'est quoi ça ?" },
+  { clk: [1], qt: ["n", "t"], candy: 1, kib: 0, say: "Tu m'apprends ça ?" },
+  { clk: [1, 2], qt: ["t"], candy: 1, kib: 10, say: "Dis, tu m'expliques ?" },
+  { clk: [2], qt: ["t", "r"], candy: 1, kib: 20, say: "Je n'ai pas compris en classe, tu m'aides ?" },
+  { clk: [2, 3], qt: ["r", "e"], candy: 2, kib: 0, say: "Celle-là est dure, tu y arrives ?" },
+  { clk: [3, 4], qt: ["e"], candy: 2, kib: 30, say: "Une question de concours pour toi !" }];
+const askPool = st => { const r = ASKR[st]; return QS.filter(q => q.sub ? q.i === 0 && r.clk.includes(q.clk) : r.qt.includes(q.qt)); };
+const askLabel = q => q.m ? `${mTitle(MIT[q.e])} (maths, chapitre ${MIT[q.e].ch})` : `l'entraînement ${q.e}${q.sub.l ? " " + q.sub.l + ")" : ""}`;
 function dailyAsk() { // la question en cours, ou null s'il n'y en a pas (ou plus) aujourd'hui
   const id = PET.kid; if (!id || !isHuman(id)) return null; const st = stgOf(id), lim = ASKN[st], tk = todayKey(); if (!lim) return null;
-  let k = DAILY.ask; if (!k || k.day !== tk) k = DAILY.ask = { day: tk, n: 0, s: null, nerf: null, seen: k && k.s ? [k.s] : [] }; if (k.n === undefined) { k.n = k.done ? 1 : 0; k.seen = []; }
+  let k = DAILY.ask; if (!k || k.day !== tk) k = DAILY.ask = { day: tk, n: 0, q: null, st, seen: [] };
   if (k.n >= lim) return null;
-  const f = st === 1 ? "nerf" : "s", pool = st === 1 ? NERVES : ASKABLE; if (!pool.length) return null;
-  if (!pool.includes(k[f])) { const fresh = pool.filter(x => !k.seen.includes(x)); k[f] = pickOne(fresh.length ? fresh : pool); save(K_DAILY, DAILY); }
-  return { nerf: st === 1, k: k[f], name: st === 1 ? nerveName(k[f]) : askName(k[f]), left: lim - k.n, st };
+  if (!BY_ID[k.q] || k.st !== st) { const pool = askPool(st), fresh = pool.filter(q => !k.seen.includes(q.id) && status(q) !== "ok"); k.q = pickOne(fresh.length ? fresh : pool).id; k.st = st; save(K_DAILY, DAILY); }
+  const q = BY_ID[k.q], r = ASKR[st];
+  return { nerf: false, k: k.q, name: askLabel(q), say: r.say, left: lim - k.n, st, r };
 }
 function startAsk() {
   const k = dailyAsk(); if (!k) return; const kid = PET.kid;
-  startSession("corps", "todo", k.nerf ? shuffle(nerveIds(k.k)) : QBY[k.k].map(q => q.id), k.nerf ? `Tu m'apprends « ${k.name} » ?` : `Tu m'expliques ${k.name} ?`);
+  startSession("corps", "todo", [k.k], `${ANIMAL_BY_ID[kid].name} : « ${k.say} »`);
   if (SESSION) { SESSION.ask = { k: k.k, day: todayKey(), kid, st: k.st, n: SESSION.ids.length }; saveSession(); render(); }
 }
 function askOver(S) { // cette question est jouée : on passe à la suivante (ou à demain)
   if (S.askCounted) return; S.askCounted = true; const k = DAILY.ask;
-  if (k && k.day === S.ask.day) { k.n = (k.n || 0) + 1; k.seen = [...(k.seen || []), S.ask.k]; k.s = k.nerf = null; save(K_DAILY, DAILY); }
+  if (k && k.day === S.ask.day) { k.n = (k.n || 0) + 1; k.seen = [...(k.seen || []), S.ask.k]; k.q = null; save(K_DAILY, DAILY); }
 }
-function endAsk(S) { // tout bon (sans effacer d'erreur ni s'arrêter avant la fin) : 25 croquettes pour le rampeur, un bonbon ensuite
+function endAsk(S) { // bonne réponse (sans bonbon pour effacer) : la récompense de son âge
   if (!S || !S.ask || S.askEnd || !(S.ok + S.ko)) return; S.askEnd = true;
   if (S.ok === S.ask.n && !S.ko && !S.erased && !S.askCounted) {
-    if (S.ask.st === 1) { DAILY.kibbles = (DAILY.kibbles || 0) + KIB_NERF; S.kibWon = KIB_NERF; } else { PET.candy++; save(K_PET, PET); S.candyWon = true; }
+    const r = ASKR[S.ask.st] || ASKR[1]; if (r.kib) { DAILY.kibbles = (DAILY.kibbles || 0) + r.kib; S.kibWon = r.kib; } if (r.candy) { PET.candy += r.candy; save(K_PET, PET); S.candyWon = r.candy; }
     DAILY.joy = { day: todayKey(), kid: S.ask.kid }; askOver(S); save(K_DAILY, DAILY);
   }
 }
 // content de sa bonne réponse, le rampeur avance et l'enfant debout saute sur place (jusqu'au soir)
 const joyCls = (id, big) => { if (!isHuman(id)) return ""; const j = DAILY.joy, st = stgOf(id); return j && j.day === todayKey() && j.kid === id && (st === 1 || st === 2) ? ` ${st === 1 ? "crawling" : ANIMAL_BY_ID[id].fauteuil ? "rolling" : "jumping"}${big ? " now" : ""}${PET.gear.keq.lieu ? "" : " free"}` : ""; };
-const askNote = (id, ask) => { const st = stgOf(id), n = ask ? ask.left : 0; return st === 0 ? " · ses questions commenceront à 9 mois" : ask ? st === 1 ? ` · touche sa bulle : une partie du cours à m'apprendre pour ${KIB_NERF} croquettes` : ` · ${plural(n, "question")} pour toi : touche sa bulle !` : " · ses prochaines questions : demain"; };
+const askNote = (id, ask) => { const st = stgOf(id), n = ask ? ask.left : 0; return ask ? ` · ${plural(n, "question")} pour toi aujourd'hui : touche sa bulle ! (${ask.r.candy ? ask.r.candy + " bonbon" + (ask.r.candy > 1 ? "s" : "") + (ask.r.kib ? " + " + ask.r.kib + " croquettes" : "") : ask.r.kib + " croquettes"})` : " · ses prochaines questions : demain"; };
 function eraseError() { // un bonbon efface la dernière erreur : la série de bonnes réponses continue
   const S = SESSION, u = S && S.undo; if (!u || S.answered == null || S.good || S.wiped || !(PET.candy > 0)) return;
   const id = S.ids[S.pos]; PET.candy--; if (u.p) PROG[id] = u.p; else delete PROG[id]; save(K_PROG, PROG); markSeen();
   PET.run = u.run; PET.petRun = u.petRun || 0; PET.bad = u.bad; if (!u.rate) PET.koCount = u.ko; save(K_PET, PET); syncUnlocks();
+  if (u.cut && u.cut.length) { S.ids.splice(S.pos + 1, 0, ...u.cut.filter(x => !S.ids.includes(x))); S.cut = null; } // l'erreur effacée : les questions suivantes reviennent
   S.ko--; S.erased = (S.erased || 0) + 1; S.wiped = true; S.wrong = (S.wrong || []).filter(x => x !== id); S.undo = null; S.say = "";
   document.querySelectorAll(".petpop").forEach(x => x.remove()); saveSession(); render(); toast(`🍬 Erreur effacée${PET.run ? ` : ta série continue (${PET.run} d'affilée) !` : " !"}`, "ok");
 }
@@ -675,6 +688,16 @@ function orderIds(list, mode = SET.order) {
   const by = {}; list.forEach(q => (by[q.e] ||= []).push(q));
   return shuffle(Object.keys(by)).flatMap(e => by[e].sort((a, b) => a.i - b.i).map(q => q.id));
 }
+// physique-chimie : la question b) n'arrive qu'après la a) réussie, juste avant, et ainsi de suite (a, b, c, d… à la suite)
+function chainQs(list) {
+  const out = [], done = new Set();
+  for (const q of list) {
+    if (!q.sub) { out.push(q); continue; } if (done.has(q.e)) continue; done.add(q.e);
+    const m = Math.max(...list.filter(x => x.e === q.e).map(x => x.i));
+    (QBY[q.e] || []).filter(x => x.i <= m).sort((a, b) => a.i - b.i).forEach(x => out.push(x));
+  }
+  return out;
+}
 function startSession(tab, pool, ids, label) {
   let list;
   if (ids) list = ids.map(id => BY_ID[id]).filter(Boolean);
@@ -684,6 +707,7 @@ function startSession(tab, pool, ids, label) {
     list = (pool === "ko" && SET.order !== "ent" ? L.map(q => q.id) : orderIds(L)).map(id => BY_ID[id]);
   }
   if (SET.len < 100 && !ids) list = list.slice(0, SET.len);
+  list = chainQs(list);
   if (!list.length) return toast("Aucune question ici pour le moment.");
   SESSION = { tab, pool, label: label || POOLS[pool].label, ids: list.map(q => q.id), pos: 0, answered: null, opts: null, revealed: false, ok: 0, ko: 0, streak: 0, badRun: 0, res: [] };
   saveSession();
@@ -735,12 +759,13 @@ function viewQuiz() {
   if (S.pos >= S.ids.length) {
     const kid = S.ask && ANIMAL_BY_ID[S.ask.kid], tot = S.ok + S.ko, p = tot ? Math.round(S.ok / tot * 100) : 0, comp = ANIMAL_BY_ID[PET.companion] || ANIMAL_BY_ID[PET.flyer];
     return `<section class="card bilan"><h2>${S.play ? "Partie terminée" : "Série terminée"}</h2>${kid ? petSvg(kid, "pet-svg lg" + joyCls(kid.id, true), S.candyWon || S.kibWon ? { mood: "happy" } : {}) : comp ? petSvg(comp, "pet-svg lg") : ""}
-      ${kid ? S.candyWon ? `<p class="big candyrow">${CANDY} ${esc(kid.name)} te donne un bonbon !</p><p class="small">« Maintenant j'ai compris, merci ! » Le bonbon sert à effacer une erreur et à garder ta série. Tu en as ${PET.candy}.</p>` : S.kibWon ? `<p class="big candyrow">${KIB} ${esc(kid.name)} te donne ${S.kibWon} croquettes !</p>` : `<p>${S.askCounted ? `« Merci d'avoir essayé ! » Il faut tout réussir pour gagner ${S.ask.st === 1 ? "les croquettes" : "le bonbon"}.` : "« Tu m'expliques la suite plus tard ? » Reviens toucher la bulle quand tu veux aujourd'hui."}</p>` : ""}
+      ${kid ? S.candyWon ? `<p class="big candyrow">${CANDY} ${esc(kid.name)} te donne ${S.candyWon > 1 ? S.candyWon + " bonbons" : "un bonbon"}${S.kibWon ? ` et ${S.kibWon} croquettes` : ""} !</p><p class="small">« Maintenant j'ai compris, merci ! » Un bonbon sert à effacer une erreur et à garder ta série. Tu en as ${PET.candy}.</p>` : S.kibWon ? `<p class="big candyrow">${KIB} ${esc(kid.name)} te donne ${S.kibWon} croquettes !</p>` : `<p>${S.askCounted ? `« Merci d'avoir essayé ! » Il faut avoir bon pour gagner ${(ASKR[S.ask.st] || {}).candy ? "le bonbon" : "les croquettes"}. Je te reposerai une question bientôt !` : "« Tu m'expliques la suite plus tard ? » Reviens toucher la bulle quand tu veux aujourd'hui."}</p>` : ""}
       <p class="big">${S.ok} / ${tot} bonnes réponses${tot ? ` (${p} %)` : ""}</p>${tot ? progressBlock({ ok: S.ok, ko: S.ko, todo: 0, total: tot }) : ""}
       ${S.erased ? `<p class="small">🍬 ${plural(S.erased, "erreur effacée", "erreurs effacées")}</p>` : ""}${S.xp ? `<p class="big">✨ +${S.xp} XP gagnés</p>` : ""}${S.kib ? `<p class="big">${KIB} +${S.kib} croquette${S.kib > 1 ? "s" : ""}</p>` : ""}${S.play && ANIMAL_BY_ID[S.play] && tot ? `<p>${esc(ANIMAL_BY_ID[S.play].name)} s'est bien amusé avec toi !${S.playKib ? ` ${KIB} +1 croquette` : ""}</p>` : ""}${S.won && S.won.length ? `<div class="wonrow">${S.won.map(w => w.t === "acc" ? `<span title="${esc(ACC_BY[w.id].name)}">${CORPS.thumb(ACC_BY[w.id])}</span>` : w.t === "gear" ? `<span title="${esc(GEAR.byId[w.id].name)}">${gearThumb(w.id)}</span>` : w.t === "pet" ? `<span>${petSvg(ANIMAL_BY_ID[w.id], "thumb", { bare: true })}</span>` : "").join("")}</div>` : ""}
       <div class="actions"><a class="btn primary" href="${back}">Retour</a>${S.ko ? `<button data-act="redoKo">Refaire mes erreurs (${S.ko})</button>` : ""}</div></section>`;
   }
   const q = BY_ID[S.ids[S.pos]], ans = S.answered, Q = qParts(q, ans);
+  if (!S.revealed && q.sub && q.sub.k === "letter") S.revealed = true; // le cahier donne déjà les choix : pas d'étape « J'ai la réponse ! »
   if (S.revealed && !S.opts) { S.opts = buildOpts(q); saveSession(); }
   let body = "";
   if (!S.revealed) body = `<div class="actions sticky"><button class="primary grow big" data-act="reveal" id="nextBtn">J'ai la réponse !</button></div>`;
@@ -756,10 +781,11 @@ function viewQuiz() {
     const gcard = (id, why) => `<a class="unlock" href="#/corps"><span class="uth">${gearThumb(id)}</span><span><b>Pour ton compagnon : ${esc(GEAR.byId[id].name)} !</b><span class="small">${why}</span></span></a>`;
     after = `<div class="verdict ${good ? "ok" : S.wiped ? "wiped" : "ko"}">${good ? "✔ Bonne réponse" : S.wiped ? "🍬 Erreur effacée" : "✘ Mauvaise réponse"}${S.gain ? `<span class="xp">+${S.gain} XP</span>` : ""}${PET.run >= 3 ? `<span class="streak">🔥 ${PET.run} d'affilée</span>` : ""}</div>
       ${!good && !S.wiped && S.undo && PET.candy > 0 ? `<button class="candybtn" data-act="erase">${CANDY}<span><b>Effacer cette erreur avec un bonbon</b><span class="small">${S.undo.run ? `Ta série de ${plural(S.undo.run, "bonne réponse", "bonnes réponses")} continue` : "Elle ne comptera pas"} · il t'en reste ${PET.candy}</span></span></button>` : ""}
+      ${S.cut && S.cut.length ? `<p class="small cutnote">Les questions suivantes de cet entraînement (${S.cut.map(id => BY_ID[id].sub.l + ")").join(", ")}) attendront que tu aies réussi celle-ci : tu les retrouveras juste après, la prochaine fois.</p>` : ""}
       <div class="ansbox ${good ? "ok" : "ko"}"><b>${Q.ansT}</b>${Q.ans}</div>
       ${(ev.fresh || []).map(id => ACC_BY[id]).map(a => `<a class="unlock" href="#/corps"><span class="uth">${CORPS.thumb(a, { look: BODY.look })}</span><span><b>Accessoire : ${esc(a.name)} !</b><span class="small">Pour ton personnage · Voir ›</span></span></a>`).join("")}
       ${pet ? `<a class="unlock" href="#/menagerie">${petSvg(pet, "pet-svg mini", { bare: true })}<span><b>Nouvel animal : ${esc(pet.name)} !</b><span class="small">${esc(pet.species)} · ${PET.got.length}/${ANIMALS.length}</span></span></a>` : ""}
-      ${ANIMAL_BY_ID[ev.kid] ? `<a class="unlock" href="#/garderie">${petSvg(ANIMAL_BY_ID[ev.kid], "pet-svg mini", { bare: true })}<span><b>Nouvel enfant à la garderie : ${esc(ANIMAL_BY_ID[ev.kid].name)} !</b><span class="small">${PET.kids.length}/${KIDS.length} enfants</span></span></a>` : ""}
+      ${ANIMAL_BY_ID[ev.kid] ? `<a class="unlock" href="#/garderie">${petSvg(ANIMAL_BY_ID[ev.kid], "pet-svg mini", { bare: true })}<span><b>Nouvel enfant à la garderie : ${esc(ANIMAL_BY_ID[ev.kid].name)} !</b>${ANIMAL_BY_ID[ev.kid].totor ? `<span class="big">Joyeux 19 ans mon petit vicou 🫶</span>` : ""}<span class="small">${PET.kids.length}/${KIDS.length} enfants</span></span></a>` : ""}
       ${ev.kib50 ? `<a class="unlock" href="#/corps">${KIB}<span><b>+${KIB50} croquettes !</b><span class="small">${KIB50_EVERY} bonnes réponses</span></span></a>` : ""}
       ${rate ? `<a class="unlock" href="#/menagerie">${petSvg(rate, "pet-svg mini", { bare: true })}<span><b>Surprise : ${esc(rate.name)} !</b><span class="small">Un animal un peu raté, mais plein de charme</span></span></a>` : ""}
       ${ev.gear10 ? gcard(ev.gear10, "10 bonnes réponses d'affilée") : ""}${(ev.gearLv || []).map(id => gcard(id, "Cadeau de niveau")).join("")}
@@ -785,15 +811,17 @@ function answer(i) {
   const good = S.good = !!S.opts[i].ok;
   S.wiped = false; S.undo = good ? null : { p: PROG[q.id] ? { ...PROG[q.id] } : null, run: PET.run, petRun: PET.petRun, bad: PET.bad, ko: PET.koCount };
   const lv0 = level(xp()), again = !!PROG[q.id]?.r, p = PROG[q.id] || { n: 0, ok: 0 };
-  note(p, good); if (!p.n) p.f = good ? 1 : 0; p.n = (p.n || 0) + 1; p.ok = (p.ok || 0) + (good ? 1 : 0); p.r = good ? 1 : 0; p.t = Date.now(); PROG[q.id] = p; save(K_PROG, PROG); markSeen();
+  note(p, good); if (!p.n) p.f = good ? 1 : 0; p.n = (p.n || 0) + 1; p.ok = (p.ok || 0) + (good ? 1 : 0); p.r = good ? 1 : 0; p.t = Date.now(); PROG[q.id] = p; save(K_PROG, PROG); markSeen(); if (good && !q.m) giftToast(sectCheck());
   if (good && again) { WARD.spent = (WARD.spent || 0) + 5 * q.clk; save(K_WARD, WARD); } // question déjà maîtrisée : moitié moins d'XP à dépenser
   GW = q.clk; S.ev = good ? goodAnswer() : badAnswer(); GW = 1; if (S.undo) S.undo.rate = !!S.ev.rate; if (!good && S.ask) askOver(S); S.ev.fresh = syncUnlocks().map(a => a.id);
-  S.say = ""; if (good && PET.run % 10 === 0) S.say = S.ev.gear10 ? `Bravo ! ${PET.run} d'affilée, et regarde ce que j'ai gagné !` : `Bravo ! ${PET.run} d'affilée !`; else if (good && PET.run % 5 === 0) S.say = "Bravo !"; else if (!good && PET.bad > 7) S.say = COURAGE[PET.bad % COURAGE.length];
+  S.say = ""; if (S.ev.kid && ANIMAL_BY_ID[S.ev.kid]?.totor) { S.say = "Joyeux 19 ans mon petit vicou 🫶"; setTimeout(() => modal(`<h2>Joyeux 19 ans mon petit vicou 🫶</h2><div class="pkbig">${petSvg(ANIMAL_BY_ID[S.ev.kid], "pet-svg", { mood: "happy" })}</div><p><b>Totor le Taureau</b> arrive à la garderie, avec son gâteau d'anniversaire !</p><div class="actions center"><button class="primary" data-act="closeM">🎂 Youpi !</button></div>`), 600); } else if (S.ev.kid) S.say = "Youpi, je viens jouer avec toi ! T'es un champion !"; else if (good && PET.run % 10 === 0) S.say = S.ev.gear10 ? `Bravo ! ${PET.run} d'affilée, et regarde ce que j'ai gagné !` : `Bravo ! ${PET.run} d'affilée !`; else if (good && PET.run % 5 === 0) S.say = "Bravo !"; else if (!good && PET.bad > 7) S.say = COURAGE[PET.bad % COURAGE.length];
   S.gain = (good ? XP_Q * q.clk : 0) + S.ev.fresh.length * 25; S.xp = (S.xp || 0) + S.gain; if (S.ev.kibble) S.kib = (S.kib || 0) + S.ev.kibble;
   const lv1 = level(xp()); S.lvUp = lv1 > lv0 ? lv1 : 0; S.ev.gearLv = syncLevel();
   S.won ||= []; S.ev.fresh.forEach(id => S.won.push({ t: "acc", id })); for (const id of [S.ev.pet, S.ev.rate, S.ev.kid]) if (id) S.won.push({ t: "pet", id }); for (const id of [S.ev.gear10, ...S.ev.gearLv]) if (id) S.won.push({ t: "gear", id });
   if (good && S.play) { for (const id of [S.play, S.play2]) if (ANIMAL_BY_ID[id]) { const c = petCare(id); c.happiness = Math.min(100, (c.happiness || 0) + 2); } save(K_PET, PET); }
   if (good) S.ok++; else { S.ko++; (S.wrong ||= []).push(q.id); }
+  if (!good && q.sub) { const cut = S.ids.filter((id, j) => j > S.pos && BY_ID[id].e === q.e && BY_ID[id].sub && BY_ID[id].i > q.i); if (cut.length) { S.ids = S.ids.filter(id => !cut.includes(id)); S.cut = cut; if (S.undo) S.undo.cut = cut; } else S.cut = null; } else S.cut = null;
+  if (!S.say) { const last = S.pos + 1 >= S.ids.length, r = Math.random(); if (good && last) S.say = "Bravo ! Encore 5 questions ?"; else if (good && r < .3) S.say = pickOne(["T'es un champion !", "Droit au panier !", "Allez Vicou !", "Trop forte !"]); else if (!good && r < .45) S.say = pickOne(["Tu peux le faire !", "Allez Vicou !", "Pas grave, on continue !"]); }
   saveSession(); render(); petSays(S.say);
 }
 
@@ -932,7 +960,7 @@ function viewCorps() {
   <section class="card stagecard"><div class="subtabs">${[["f", "Face"], ["b", "Dos"]].map(([k, l]) => `<button data-act="bview" data-v="${k}" class="${v === k ? "on" : ""}">${l}</button>`).join("")}</div>
     <div class="stage ${comp || kid || flyer ? "duo2" : ""}">${persoSvg({ view: v, behind: GIFT.scene(eqv("decor") || "none"), click: true, names: ZONES, sel: ZOPEN, vb: comp || kid || flyer ? "-10 -62 640 716" : "-40 -62 480 716" })}
       ${art ? `<div class="hang">${GIFT.painting(art.id, 74)}</div>` : ""}
-      ${kid ? `<div class="stagepet kidbox">${petSvg(kid, "pet-svg" + joyCls(kid.id), { stage: true })}</div>` : ""}${comp ? `<div class="stagepet${kid ? " side" : ""}">${petSvg(comp, "pet-svg", { stage: true, ...(MOOD ? { mood: MOOD } : {}) })}<span class="stagebabies">${babiesSvg(comp.id, "pet-svg baby", true)}</span></div>` : ""}${flyer ? `<div class="stagepet flyer">${petSvg(flyer, "pet-svg", { stage: true, ...(MOOD ? { mood: MOOD } : {}) })}<span class="stagebabies">${babiesSvg(flyer.id, "pet-svg baby", true)}</span></div>` : ""}${ask ? `<button class="askbubble" data-act="ask"><b>${ask.nerf ? esc(ask.name) : `C'est quoi « ${esc(ask.name)} » ?`}</b></button>` : ""}</div>
+      ${kid ? `<div class="stagepet kidbox">${petSvg(kid, "pet-svg" + joyCls(kid.id), { stage: true })}</div>` : ""}${comp ? `<div class="stagepet${kid ? " side" : ""}">${petSvg(comp, "pet-svg", { stage: true, ...(MOOD ? { mood: MOOD } : {}) })}<span class="stagebabies">${babiesSvg(comp.id, "pet-svg baby", true)}</span></div>` : ""}${flyer ? `<div class="stagepet flyer">${petSvg(flyer, "pet-svg", { stage: true, ...(MOOD ? { mood: MOOD } : {}) })}<span class="stagebabies">${babiesSvg(flyer.id, "pet-svg baby", true)}</span></div>` : ""}${ask ? `<button class="askbubble" data-act="ask"><b>${esc(ask.say)}</b><span class="small">${ask.r.candy ? `${ask.r.candy > 1 ? ask.r.candy + " bonbons" : "1 bonbon"}${ask.r.kib ? " + " + ask.r.kib + " croquettes" : ""}` : ask.r.kib + " croquettes"}</span></button>` : ""}</div>
     <div class="actions center"><button class="sm" data-act="rnd" ${BODY.got.length + WARD.got.length ? "" : "disabled"}>Tenue au hasard</button><button class="sm" data-act="off" ${worn().length ? "" : "disabled"}>Tout retirer</button></div>
     <p class="small center">Touche une zone du corps pour voir ses accessoires (un tous les 5 % réussis) · ${BODY.got.length}/${ACC.length} accessoires</p></section>
   ${shopPanel()}${gearPanel()}${galleryPanel()}${giftPanel()}
@@ -1012,26 +1040,24 @@ function kidCards() {
   return (L.slice(0, KF.n).map((a, i) => { const on = PET.kid === a.id; return `<div class="mcard ${on ? "comp" : ""}"><button class="fav ${PET.fav[a.id] ? "on" : ""}" data-act="fav" data-id="${a.id}" aria-label="Favori" aria-pressed="${!!PET.fav[a.id]}">${PET.fav[a.id] ? "♥" : "♡"}</button><div class="top">${petSvg(a)}</div><b>${esc(a.name)}</b><span class="ager"><span class="small">${stageName(a.id, stgOf(a.id))}</span>${parkBtn(a.id)}</span>${mv ? `<div class="mvrow"><button data-act="kMv" data-id="${a.id}" data-d="-99" aria-label="Tout au début">⇤</button><button data-act="kMv" data-id="${a.id}" data-d="-1" aria-label="Avancer">◀</button><button data-act="kMv" data-id="${a.id}" data-d="1" aria-label="Reculer">▶</button></div>` : `<button class="sm ${on ? "primary" : ""}" data-act="setKid" data-id="${a.id}" ${on ? 'data-off="1"' : ""}>${on ? "⭐ Je garde cet enfant" : "Garder cet enfant"}</button>`}</div>`; }).join("") || `<p class="small">Aucun enfant ici pour l'instant.</p>`) + (L.length > KF.n ? `<button class="more" data-act="kMore">Voir plus (${L.length - KF.n})</button>` : "");
 }
 // ---------- Le parc : tous les enfants en même temps, on s'y promène et on zoome ----------
-const PK = { W: 1800, H: 1150, z: 0, x: 900, y: 575, sel: null, kids: new Map(), spr: new Map(), bg: null, raf: 0, queue: [], isp: new Map(), edit: false, isel: -1, th: null };
+const PK = { W: 2700, H: 1700, z: 0, x: 1350, y: 850, T: 0, sel: null, kids: new Map(), spr: new Map(), bg: null, raf: 0, queue: [], isp: new Map(), edit: false, isel: -1, th: null };
 const PKH = [58, 66, 86, 108, 134, 178]; // taille des enfants dans le parc, selon l'âge
-function parkBg() { const Q = (PARC.themes.find(x => x.id === PET.park.theme) || PARC.themes[0]).c, night = PET.park.theme === "nuit"; // décor dessiné une seule fois : pelouse, chemins, mare, bac à sable, toboggan, cabane…
+function parkBg() { const Q = (PARC.themes.find(x => x.id === PET.park.theme) || PARC.themes[0]).c, night = PET.park.theme === "nuit", W = 2700, H = 1700; // décor dessiné une seule fois : pelouse, chemins, mare, la maison de la garderie, arbres (les jeux, eux, s'achètent)
   const tree = (x, y, k, c) => `<g transform="translate(${x} ${y}) scale(${k})"><ellipse cx="0" cy="4" rx="46" ry="11" fill="#3f7a3c" opacity=".25"/><rect x="-9" y="-44" width="18" height="48" rx="7" fill="#9a6b45"/><path d="M0,-156 C44,-156 70,-120 56,-92 C78,-64 48,-34 0,-38 C-48,-34 -78,-64 -56,-92 C-70,-120 -44,-156 0,-156Z" fill="${c}"/><path d="M-26,-128 Q-8,-146 14,-140" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" opacity=".35"/></g>`;
   const fl = (x, y, c) => `<g transform="translate(${x} ${y})">${[0, 72, 144, 216, 288].map(a => `<circle cx="${6 * Math.cos(a / 57.3)}" cy="${6 * Math.sin(a / 57.3)}" r="5" fill="${c}"/>`).join("")}<circle r="4" fill="#ffd84d"/></g>`;
   let rs = 7; const rnd = () => (rs = (rs * 16807) % 2147483647) / 2147483647;
-  const tufts = Array.from({ length: 150 }, () => { const x = rnd() * 1800, y = 170 + rnd() * 960; return `<path d="M${x},${y} q-5,-12 -9,-13 M${x},${y} q0,-14 1,-16 M${x},${y} q5,-11 10,-12" stroke="${Q[2]}" stroke-width="3" fill="none" stroke-linecap="round" opacity=".55"/>`; }).join("");
-  const flow = Array.from({ length: 60 }, () => fl(rnd() * 1800, 190 + rnd() * 930, ["#ff9fc0", "#fff", "#c9a9f2", "#ffb45c", "#8fd0f5"][Math.floor(rnd() * 5)])).join("");
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="1800" height="1150" viewBox="0 0 1800 1150"><defs><linearGradient id="g1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${Q[0]}"/><stop offset="1" stop-color="${Q[1]}"/></linearGradient><linearGradient id="g2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${Q[3]}"/><stop offset="1" stop-color="${Q[4]}"/></linearGradient></defs>
-  <rect width="1800" height="190" fill="url(#g1)"/>${night ? Array.from({ length: 70 }, () => `<circle cx="${rnd() * 1800}" cy="${rnd() * 165}" r="${1 + rnd() * 2.4}" fill="#fff8d5"/>`).join("") : ""}<circle cx="1560" cy="70" r="44" fill="${night ? "#fdf6d5" : "#ffd84d"}"/>${night ? `<circle cx="1544" cy="60" r="40" fill="${Q[0]}"/>` : ""}<circle cx="1560" cy="70" r="66" fill="#ffd84d" opacity="${night ? .1 : .25}"/>${[[220, 60, 1], [720, 44, 1.2], [1180, 74, .9]].map(([x, y, k]) => `<path transform="translate(${x} ${y}) scale(${k})" d="M-60,20 a24,24 0 0 1 22,-34 a32,32 0 0 1 58,-4 a24,24 0 0 1 34,38Z" fill="#fff" opacity=".95"/>`).join("")}
-  <path d="M0,190 Q250,110 520,165 T1060,150 T1800,170 V260 H0Z" fill="${Q[2]}"/><rect y="180" width="1800" height="970" fill="url(#g2)"/>${[420, 640, 860].map((y, i) => `<path d="M0,${y} Q450,${y - 60} 900,${y} T1800,${y} V${y + 110} Q1350,${y + 170} 900,${y + 110} T0,${y + 110}Z" fill="${Q[5]}" opacity=".5"/>`).join("")}
-  <path d="M-20,1010 C260,900 380,760 640,740 C900,720 980,880 1240,850 C1480,820 1560,640 1830,610 L1830,700 C1600,730 1520,910 1260,940 C980,970 900,810 650,830 C430,850 300,990 -20,1110Z" fill="${Q[6]}"/><path d="M620,740 C640,600 720,480 690,330 L780,330 C820,480 740,620 720,745Z" fill="${Q[6]}"/>${tufts}${flow}
-  <g><ellipse cx="1330" cy="430" rx="250" ry="104" fill="#e8d5a0"/><ellipse cx="1330" cy="426" rx="232" ry="92" fill="#7fcbee"/><ellipse cx="1290" cy="408" rx="150" ry="44" fill="#a9e0f7" opacity=".7"/><path d="M1200,440 q18,-10 36,0 t36,0 M1370,462 q18,-10 36,0 t36,0" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round"/><g transform="translate(1410 400)"><ellipse rx="34" ry="20" fill="#ffd84d"/><circle cx="26" cy="-18" r="17" fill="#ffd84d"/><path d="M40,-18 l16,5 l-14,7Z" fill="#f5873c"/><circle cx="30" cy="-22" r="3.500" fill="#2a1a14"/></g>${[[1180, 388], [1230, 470], [1470, 450]].map(([x, y]) => `<ellipse cx="${x}" cy="${y}" rx="25" ry="10" fill="#5fae5a"/><circle cx="${x + 5}" cy="${y - 6}" r="7" fill="#ff9fc0"/>`).join("")}</g>
-  <g><ellipse cx="350" cy="560" rx="205" ry="92" fill="#c98f52"/><ellipse cx="350" cy="552" rx="186" ry="78" fill="#f7e2ac"/><path d="M290,548 l22,-40 h44 l22,40Z" fill="#f0cf86"/><path d="M300,512 h8 v-12 h8 v12 h8 v-12 h8 v12 h8 v-12 h8 v12 h14 v16 h-62Z" fill="#e5bd6a"/><path d="M440,560 l10,-34 h38 l10,34Z" fill="#f06a6a"/><path d="M446,528 q24,-34 46,0" fill="none" stroke="#c94a4a" stroke-width="6"/><rect x="228" y="548" width="54" height="11" rx="5" fill="#5fa8f0" transform="rotate(-18 228 548)"/></g>
-  <g transform="translate(960 560)"><ellipse cx="40" cy="8" rx="210" ry="24" fill="#3f7a3c" opacity=".2"/><path d="M-110,0 V-190 M-30,0 V-190" stroke="#8f7bea" stroke-width="15" stroke-linecap="round"/><path d="M-110,-40 H-30 M-110,-84 H-30 M-110,-128 H-30" stroke="#ffd15c" stroke-width="10"/><rect x="-124" y="-196" width="112" height="20" rx="8" fill="#ff9fc0"/><path d="M-20,-186 C60,-176 80,-50 236,-18 L236,4 C60,-14 20,-120 -20,-150Z" fill="#ff8f5c"/><path d="M-20,-186 C60,-176 80,-50 236,-18" fill="none" stroke="#fff" stroke-width="7" opacity=".6"/><path d="M-134,-196 L-68,-254 L-2,-196Z" fill="#5fa8f0"/></g>
-  <g transform="translate(250 300)"><ellipse cx="0" cy="6" rx="150" ry="20" fill="#3f7a3c" opacity=".2"/><rect x="-110" y="-120" width="220" height="124" rx="10" fill="#ffe3bf" stroke="#c98f52" stroke-width="7"/><path d="M-140,-112 L0,-214 L140,-112Z" fill="#e5646f" stroke="#a83a48" stroke-width="7" stroke-linejoin="round"/><path d="M0,-176 C-9,-188 -27,-178 -18,-163 C-11,-151 0,-146 0,-146 C0,-146 11,-151 18,-163 C27,-178 9,-188 0,-176Z" fill="#fff"/><path d="M-30,4 V-48 a30,30 0 0 1 60,0 V4Z" fill="#8f7bea" stroke="#5f4ab5" stroke-width="5"/><circle cx="16" cy="-24" r="5" fill="#ffd84d"/><rect x="-92" y="-84" width="44" height="40" rx="6" fill="#bfe6fb" stroke="#fff" stroke-width="6"/><rect x="48" y="-84" width="44" height="40" rx="6" fill="#bfe6fb" stroke="#fff" stroke-width="6"/></g>
-  <g transform="translate(1560 900)"><ellipse cx="0" cy="10" rx="190" ry="26" fill="#3f7a3c" opacity=".2"/><path d="M-150,4 L-96,-200 L-42,4 M150,4 L96,-200 L42,4 M-110,-196 H110" stroke="#c98f52" stroke-width="14" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>
-  <g transform="translate(640 1000)"><ellipse rx="150" ry="52" fill="#ff9fb8"/><ellipse rx="118" ry="40" fill="#ffd9a5"/><ellipse rx="84" ry="28" fill="#a5d8f0"/><ellipse rx="46" ry="15" fill="#c9a9f2"/></g>
-  ${tree(90, 330, 1.1, "#7fc46c")}${tree(520, 300, .95, "#8fd07a")}${tree(880, 280, .85, "#7fc46c")}${tree(1700, 340, 1.25, "#7fc46c")}${tree(1110, 270, .8, "#8fd07a")}${tree(110, 900, 1.2, "#8fd07a")}${tree(1740, 1100, 1.1, "#7fc46c")}${tree(1180, 1120, 1, "#8fd07a")}</svg>`;
+  const tufts = Array.from({ length: 260 }, () => { const x = rnd() * W, y = 190 + rnd() * (H - 200); return `<path d="M${x},${y} q-5,-12 -9,-13 M${x},${y} q0,-14 1,-16 M${x},${y} q5,-11 10,-12" stroke="${Q[2]}" stroke-width="3" fill="none" stroke-linecap="round" opacity=".55"/>`; }).join("");
+  const flow = Array.from({ length: 110 }, () => fl(rnd() * W, 200 + rnd() * (H - 220), ["#ff9fc0", "#fff", "#c9a9f2", "#ffb45c", "#8fd0f5"][Math.floor(rnd() * 5)])).join("");
+  const [px, py] = POND;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><defs><linearGradient id="g1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${Q[0]}"/><stop offset="1" stop-color="${Q[1]}"/></linearGradient><linearGradient id="g2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${Q[3]}"/><stop offset="1" stop-color="${Q[4]}"/></linearGradient></defs>
+  <rect width="${W}" height="190" fill="url(#g1)"/>${night ? Array.from({ length: 110 }, () => `<circle cx="${rnd() * W}" cy="${rnd() * 165}" r="${1 + rnd() * 2.4}" fill="#fff8d5"/>`).join("") : ""}<circle cx="2440" cy="70" r="44" fill="${night ? "#fdf6d5" : "#ffd84d"}"/>${night ? `<circle cx="2424" cy="60" r="40" fill="${Q[0]}"/>` : ""}<circle cx="2440" cy="70" r="66" fill="#ffd84d" opacity="${night ? .1 : .25}"/>${[[220, 60, 1], [720, 44, 1.2], [1180, 74, .9], [1700, 52, 1.1], [2100, 80, .8]].map(([x, y, k]) => `<path transform="translate(${x} ${y}) scale(${k})" d="M-60,20 a24,24 0 0 1 22,-34 a32,32 0 0 1 58,-4 a24,24 0 0 1 34,38Z" fill="#fff" opacity=".95"/>`).join("")}
+  <path d="M0,190 Q300,110 620,165 T1300,150 T2000,170 T2700,160 V260 H0Z" fill="${Q[2]}"/><rect y="180" width="${W}" height="${H - 180}" fill="url(#g2)"/>${[440, 720, 1000, 1280, 1540].map(y => `<path d="M0,${y} Q675,${y - 60} 1350,${y} T${W},${y} V${y + 110} Q2025,${y + 170} 1350,${y + 110} T0,${y + 110}Z" fill="${Q[5]}" opacity=".5"/>`).join("")}
+  <path d="M-20,1420 C300,1300 520,1080 880,1060 C1240,1040 1380,1240 1760,1200 C2100,1170 2300,920 2730,880 L2730,980 C2380,1010 2200,1280 1780,1310 C1380,1340 1240,1150 900,1170 C600,1190 380,1400 -20,1540Z" fill="${Q[6]}"/><path d="M850,1066 C880,860 980,640 940,330 L1060,330 C1110,640 1000,880 980,1070Z" fill="${Q[6]}"/><path d="M1000,560 C1300,600 1600,520 1950,560 L1950,620 C1600,580 1300,660 1000,620Z" fill="${Q[6]}"/>${tufts}${flow}
+  <g transform="translate(${px - 1330} ${py - 430})"><ellipse cx="1330" cy="430" rx="250" ry="104" fill="#e8d5a0"/><ellipse cx="1330" cy="426" rx="232" ry="92" fill="#7fcbee"/><ellipse cx="1290" cy="408" rx="150" ry="44" fill="#a9e0f7" opacity=".7"/><path d="M1200,440 q18,-10 36,0 t36,0 M1370,462 q18,-10 36,0 t36,0" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round"/><g transform="translate(1410 400)"><ellipse rx="34" ry="20" fill="#ffd84d"/><circle cx="26" cy="-18" r="17" fill="#ffd84d"/><path d="M40,-18 l16,5 l-14,7Z" fill="#f5873c"/><circle cx="30" cy="-22" r="3.500" fill="#2a1a14"/></g>${[[1180, 388], [1230, 470], [1470, 450]].map(([x, y]) => `<ellipse cx="${x}" cy="${y}" rx="25" ry="10" fill="#5fae5a"/><circle cx="${x + 5}" cy="${y - 6}" r="7" fill="#ff9fc0"/>`).join("")}</g>
+  <g transform="translate(330 320) scale(1.2)"><ellipse cx="0" cy="6" rx="150" ry="20" fill="#3f7a3c" opacity=".2"/><rect x="-110" y="-120" width="220" height="124" rx="10" fill="#ffe3bf" stroke="#c98f52" stroke-width="7"/><path d="M-140,-112 L0,-214 L140,-112Z" fill="#e5646f" stroke="#a83a48" stroke-width="7" stroke-linejoin="round"/><path d="M0,-176 C-9,-188 -27,-178 -18,-163 C-11,-151 0,-146 0,-146 C0,-146 11,-151 18,-163 C27,-178 9,-188 0,-176Z" fill="#fff"/><path d="M-30,4 V-48 a30,30 0 0 1 60,0 V4Z" fill="#8f7bea" stroke="#5f4ab5" stroke-width="5"/><circle cx="16" cy="-24" r="5" fill="#ffd84d"/><rect x="-92" y="-84" width="44" height="40" rx="6" fill="#bfe6fb" stroke="#fff" stroke-width="6"/><rect x="48" y="-84" width="44" height="40" rx="6" fill="#bfe6fb" stroke="#fff" stroke-width="6"/></g>
+  ${[[90, 330, 1.1, "#7fc46c"], [640, 300, .95, "#8fd07a"], [1250, 280, .85, "#7fc46c"], [1700, 300, .9, "#8fd07a"], [2620, 360, 1.25, "#7fc46c"], [1500, 270, .8, "#8fd07a"], [110, 960, 1.2, "#8fd07a"], [2640, 1000, 1.1, "#7fc46c"], [90, 1600, 1.15, "#7fc46c"], [2600, 1660, 1.1, "#8fd07a"], [1350, 1690, 1, "#8fd07a"], [700, 1680, .95, "#7fc46c"], [2000, 1690, 1.05, "#7fc46c"]].map(a => tree(...a)).join("")}</svg>`;
 }
+
 const svgImg = (s, w, h) => new Promise((ok, ko) => { const u = URL.createObjectURL(new Blob([s], { type: "image/svg+xml" })), im = new Image(); im.onload = () => { const c = document.createElement("canvas"); c.width = w; c.height = h; c.getContext("2d").drawImage(im, 0, 0, w, h); URL.revokeObjectURL(u); ok(c); }; im.onerror = () => { URL.revokeObjectURL(u); ko(new Error("dessin")); }; im.src = u; });
 const SPR_H = 260; // hauteur en pixels des dessins gardés en mémoire
 async function kidSprite(id, st) { // transforme le dessin d'un enfant en image (une fois par âge)
@@ -1044,9 +1070,9 @@ async function kidSprite(id, st) { // transforme le dessin d'un enfant en image 
     return { img, mip: [img, m, half(m)], w: vw / hum.height, h: vh / hum.height, cx: (hum.x + hum.width / 2 - vx) / vw, by: (hum.y + hum.height - vy) / vh }; // proportions par rapport à la hauteur de l'enfant
   } finally { box.remove(); }
 }
-const inPond = (x, y) => ((x - 1330) / 262) ** 2 + ((y - 430) / 112) ** 2 < 1;
+const POND = [2150, 520], inPond = (x, y) => ((x - POND[0]) / 262) ** 2 + ((y - POND[1]) / 112) ** 2 < 1;
 function parkSpot() { // une place libre, loin des autres et hors de la mare
-  let best = [900, 600], bd = -1; for (let i = 0; i < 24; i++) { const x = 90 + Math.random() * 1620, y = 345 + Math.random() * 770; if (inPond(x, y)) continue; let d = 1e9; for (const k of PK.kids.values()) d = Math.min(d, Math.hypot(k.x - x, (k.y - y) * 1.5)); if (d > bd) { bd = d; best = [x, y]; } } return best;
+  let best = [PK.W / 2, PK.H / 2], bd = -1; for (let i = 0; i < 24; i++) { const x = 90 + Math.random() * (PK.W - 180), y = 345 + Math.random() * (PK.H - 390); if (inPond(x, y)) continue; let d = 1e9; for (const k of PK.kids.values()) d = Math.min(d, Math.hypot(k.x - x, (k.y - y) * 1.5)); if (d > bd) { bd = d; best = [x, y]; } } return best;
 }
 function parkSync() { // un enfant par place, posé au hasard la première fois
   const L = PET.kids.filter(inPark), use = new Set(L.map(id => id + "|" + stgOf(id))); for (const id of [...PK.kids.keys()]) if (!L.includes(id)) PK.kids.delete(id); for (const k of [...PK.spr.keys()]) if (!use.has(k)) PK.spr.delete(k); // dessins inutiles effacés de la mémoire
@@ -1054,27 +1080,27 @@ function parkSync() { // un enfant par place, posé au hasard la première fois
   L.forEach(id => { if (!PK.kids.has(id)) { const [x, y] = parkSpot(); PK.kids.set(id, { id, x, y, tx: x, ty: y, wait: Math.random() * 6, ph: Math.random() * 6, dir: 1 }); } const st = stgOf(id), key = id + "|" + st; if (!PK.spr.has(key)) { PK.spr.set(key, null); PK.queue.push([id, st, key]); } });
   if (PK.queue.length && !PK.busy) (async () => { PK.busy = true; while (PK.queue.length) { const [id, st, key] = PK.queue.shift(); if (!PK.spr.has(key)) continue; try { PK.spr.set(key, await kidSprite(id, st)); } catch { PK.spr.delete(key); } await new Promise(q => setTimeout(q, 0)); } PK.busy = false; parkDraw(); })();
   parkItems();
-  if (!PK.bg) { PK.bg = "attente"; const th0 = PET.park.theme; svgImg(parkBg(), 2160, 1380).then(c => { if (PET.park.theme === th0) { PK.bg = c; parkDraw(); } }).catch(() => { PK.bg = null; }); }
+  if (!PK.bg) { PK.bg = "attente"; const th0 = PET.park.theme; svgImg(parkBg(), 2700, 1700).then(c => { if (PET.park.theme === th0) { PK.bg = c; parkDraw(); } }).catch(() => { PK.bg = null; }); }
 }
 // ---------- Aménager le parc : jeux, arbres, activités et couleurs, payés avec les XP à dépenser ----------
 PET.park = { items: [], bag: {}, themes: ["prairie"], theme: "prairie", ...(PET.park || {}) }; PET.park.items = PET.park.items.filter(i => PARC.byId[i.k]); if (!PARC.themes.some(x => x.id === PET.park.theme)) PET.park.theme = "prairie";
-const PARK_MAX = 80; let PTAB = "jeux"; const bagN = k => PET.park.bag[k] || 0, parkSave = () => save(K_PET, PET);
+const PARK_MAX = 160; let PTAB = "exterieur"; const bagN = k => PET.park.bag[k] || 0, parkSave = () => save(K_PET, PET);
 function parkItems() { // images des éléments posés
   if (PK.th !== PET.park.theme) { PK.th = PET.park.theme; PK.bg = null; }
-  for (const i of PET.park.items) if (!PK.isp.has(i.k)) { PK.isp.set(i.k, null); const x = PARC.byId[i.k], k = 1.5; svgImg(PARC.svg(x).replace("<svg ", `<svg width="${x.w * k}" height="${(x.h + 14) * k}" `), Math.ceil(x.w * k), Math.ceil((x.h + 14) * k)).then(c => { PK.isp.set(i.k, c); parkDraw(); }).catch(() => PK.isp.delete(i.k)); }
+  for (const i of PET.park.items) if (!PK.isp.has(i.k)) { PK.isp.set(i.k, null); const x = PARC.byId[i.k], k = 1.5; svgImg(PARC.svg(x, "", 1).replace("<svg ", `<svg width="${x.w * k}" height="${(x.h + 14) * k}" `), Math.ceil(x.w * k), Math.ceil((x.h + 14) * k)).then(c => { PK.isp.set(i.k, c); parkDraw(); }).catch(() => PK.isp.delete(i.k)); }
 }
 const itemK = y => .78 + .34 * (y / PK.H); // un peu de perspective
-function drawItem(g, i, n) { const x = PARC.byId[i.k], im = PK.isp.get(i.k), k = itemK(i.y); if (PK.edit && PK.isel === n) { g.strokeStyle = "#7c5cf0"; g.lineWidth = 5; g.setLineDash([12, 8]); g.strokeRect(i.x - x.w * k / 2 - 6, i.y - x.h * k - 6, x.w * k + 12, x.h * k + 24); g.setLineDash([]); } if (im) { g.save(); g.translate(i.x, i.y); if (i.f) g.scale(-1, 1); g.drawImage(im, -x.w * k / 2, -x.h * k, x.w * k, (x.h + 14) * k); g.restore(); } }
+function drawItem(g, i, n) { const x = PARC.byId[i.k], im = PK.isp.get(i.k), k = itemK(i.y); if (PK.edit && PK.isel === n) { g.strokeStyle = "#7c5cf0"; g.lineWidth = 5; g.setLineDash([12, 8]); g.strokeRect(i.x - x.w * k / 2 - 6, i.y - x.h * k - 6, x.w * k + 12, x.h * k + 24); g.setLineDash([]); } if (im && !(x.hide && pkUsers(i).length)) { g.save(); g.translate(i.x, i.y); if (i.f) g.scale(-1, 1); g.drawImage(im, -x.w * k / 2, -x.h * k, x.w * k, (x.h + 14) * k); g.restore(); } const lv = PARC_LIVE[i.k]; if (lv) { g.save(); g.translate(i.x, i.y); if (i.f) g.scale(-1, 1); g.scale(k, k); try { lv(g, PK.T, pkUsers(i), i, k); } catch {} g.restore(); } }
 function itemAt(px, py) { const cv = parkCv(), x = PK.x + (px - cv.clientWidth / 2) / PK.z, y = PK.y + (py - cv.clientHeight / 2) / PK.z; let best = -1, by = -1; PET.park.items.forEach((i, n) => { const q = PARC.byId[i.k], k = itemK(i.y), m = 10 / PK.z; if (Math.abs(x - i.x) < q.w * k / 2 + m && y > i.y - q.h * k - m && y < i.y + 14 * k + m && i.y >= by) { best = n; by = i.y; } }); return best; }
 function placeItem(k) { // pose un élément au milieu de ce qu'on regarde, hors de la mare
-  if (PET.park.items.length >= PARK_MAX) return toast(`Le parc est plein (${PARK_MAX} éléments) : range-en un d'abord.`); let x = Math.max(120, Math.min(1680, PK.x || 900)), y = Math.max(360, Math.min(1100, (PK.y || 575) + 60)); for (let n = 0; n < 12 && (inPond(x, y) || PET.park.items.some(i => Math.hypot(i.x - x, i.y - y) < 70)); n++) { x = 120 + Math.random() * 1560; y = 360 + Math.random() * 740; }
+  if (PET.park.items.length >= PARK_MAX) return toast(`Le parc est plein (${PARK_MAX} éléments) : range-en un d'abord.`); let x = Math.max(120, Math.min(PK.W - 120, PK.x || PK.W / 2)), y = Math.max(360, Math.min(PK.H - 50, (PK.y || PK.H / 2) + 60)); for (let n = 0; n < 16 && (inPond(x, y) || PET.park.items.some(i => Math.hypot(i.x - x, i.y - y) < 90)); n++) { x = 120 + Math.random() * (PK.W - 240); y = 360 + Math.random() * (PK.H - 420); }
   PET.park.items.push({ k, x: Math.round(x), y: Math.round(y) }); PK.isel = PET.park.items.length - 1; PK.edit = true; PK.sel = null; parkSave(); render(); const cv = parkCv(); if (cv) { PK.x = x; PK.y = y - 40; parkClamp(cv); parkDraw(); cv.scrollIntoView({ block: "center", behavior: "smooth" }); }
 }
 function parkShop() {
   if (!OPENS.pkshop) return foldShut("pkshop", `Aménager le parc <span class="small">💎 ${wallet().toLocaleString("fr")} XP</span>`); const W = wallet(), th = PTAB === "themes";
   const cards = th ? PARC.themes.map(x => { const got = PET.park.themes.includes(x.id), on = PET.park.theme === x.id; return `<button class="acc ${on ? "on" : ""}" data-act="pkTheme" data-id="${x.id}" aria-pressed="${on}"><span class="ath"><svg viewBox="0 0 90 90"><rect width="90" height="90" fill="${x.c[0]}"/><rect y="22" width="90" height="14" fill="${x.c[1]}"/><path d="M0,40 Q30,24 60,36 T90,34 V90 H0Z" fill="${x.c[2]}"/><rect y="46" width="90" height="44" fill="${x.c[3]}"/><path d="M0,70 Q45,52 90,66 V90 H0Z" fill="${x.c[4]}"/><path d="M10,90 Q40,66 90,58 V68 Q50,74 34,90Z" fill="${x.c[6]}"/></svg></span><b>${esc(x.n)}</b><span class="st">${on ? "✔ En place" : got ? "Mettre" : `💎 ${x.p} XP`}</span></button>`; }).join("")
-    : PARC.list.filter(x => x.c === PTAB).sort((a, b) => a.p - b.p).map(x => { const b = bagN(x.id), n = PET.park.items.filter(i => i.k === x.id).length; return `<button class="acc ${n ? "on" : ""}" data-act="pkBuy" data-id="${x.id}"><span class="ath">${PARC.svg(x, "pkth")}</span><b>${esc(x.n)}</b><span class="st">${b ? `Poser (${b} en réserve)` : `💎 ${x.p} XP`}${n ? ` · ${n} posé${n > 1 ? "s" : ""}` : ""}</span></button>`; }).join("");
-  return `<details class="card fold" id="pkshop" open><summary>Aménager le parc <span class="small">💎 ${W.toLocaleString("fr")} XP</span></summary><p class="small">Payé avec les mêmes XP que ta garde-robe : ton niveau ne baisse jamais. Tu peux acheter plusieurs fois le même élément.</p><div class="chips">${Object.entries(PARC.CATS).map(([k, l]) => `<button data-act="pkTab" data-k="${k}" class="${PTAB === k ? "on" : ""}">${l}</button>`).join("")}</div><div class="accgrid">${cards}</div></details>`;
+    : PARC.list.filter(x => x.c === PTAB).sort((a, b) => a.p - b.p).map(x => { const b = bagN(x.id), n = PET.park.items.filter(i => i.k === x.id).length; return `<button class="acc ${n ? "on" : ""}" data-act="pkBuy" data-id="${x.id}"><span class="ath">${PARC.svg(x, "pkth")}</span><b>${esc(x.n)}</b>${parkTag(x)}<span class="st">${b ? `Poser (${b} en réserve)` : `💎 ${x.p} XP`}${n ? ` · ${n} posé${n > 1 ? "s" : ""}` : ""}</span></button>`; }).join("");
+  return `<details class="card fold" id="pkshop" open><summary>Aménager le parc <span class="small">💎 ${W.toLocaleString("fr")} XP</span></summary><p class="small">Payé avec les mêmes XP que ta garde-robe : ton niveau ne baisse jamais. Tu peux acheter plusieurs fois le même élément.</p><p class="small">🎁 Chaque chapitre de physique-chimie réussi t'offre un jeu (regarde sous les chapitres de chaque fiche du cours).</p><div class="chips">${Object.entries(PARC.CATS).map(([k, l]) => `<button data-act="pkTab" data-k="${k}" class="${PTAB === k ? "on" : ""}">${l}</button>`).join("")}</div><div class="accgrid">${cards}</div></details>`;
 }
 PET.hid ||= {}; // enfants gardés, mais absents du parc (tous y sont au départ)
 const inPark = id => !PET.hid[id], parkN = () => PET.kids.filter(inPark).length;
@@ -1089,9 +1115,9 @@ function parkDraw() {
   if (!PK.z) PK.z = parkFit(cv); parkClamp(cv); const g = cv.getContext("2d"), z = PK.z; g.setTransform(dpr, 0, 0, dpr, 0, 0); g.imageSmoothingQuality = "high"; const sky = h / 2 - PK.y * z; const Q = (PARC.themes.find(x => x.id === PET.park.theme) || PARC.themes[0]).c; g.fillStyle = Q[4]; g.fillRect(0, 0, w, h); if (sky > 0) { g.fillStyle = Q[0]; g.fillRect(0, 0, w, sky + 1); } g.translate(w / 2 - PK.x * z, h / 2 - PK.y * z); g.scale(z, z);
   if (PK.bg && PK.bg !== "attente") g.drawImage(PK.bg, 0, 0, PK.W, PK.H);
   for (const k of PK.kids.values()) { const a = k.act; k.s = a && a.on ? a.f(a.t, a.t / a.dur, PKH[stgOf(k.id)] * (.86 + .28 * (a.at[1] / PK.H))) : null; }
-  const L = [...PK.kids.values(), { sw: 1, y: 898 }, ...PET.park.items.map((i, n) => ({ it: i, n, y: PARC.byId[i.k].flat ? -1 : i.y }))].sort((a, b) => (a.s ? a.s.z : a.y) - (b.s ? b.s.z : b.y)); PK.hits = [];
+  const L = [...PK.kids.values(), ...PET.park.items.map((i, n) => ({ it: i, n, y: PARC.byId[i.k].flat ? -1 : i.y }))].sort((a, b) => (a.s ? a.s.z : a.y) - (b.s ? b.s.z : b.y)); PK.hits = [];
   for (const k of L) {
-    if (k.it) { drawItem(g, k.it, k.n); continue; } if (k.sw) { drawSwings(g); continue; }
+    if (k.it) { drawItem(g, k.it, k.n); continue; }
     if (k.s) { drawActing(g, k, z, dpr); continue; }
     const st = stgOf(k.id), sp = PK.spr.get(k.id + "|" + st), H = PKH[st] * (.86 + .28 * (k.y / PK.H)), mv = k.moving, bob = mv ? Math.abs(Math.sin(k.ph * 7)) * (st === 1 ? 2 : 5) : Math.sin(k.ph * 2) * .8;
     g.fillStyle = "rgba(40,60,30,.2)"; g.beginPath(); g.ellipse(k.x, k.y, H * .26, H * .06, 0, 0, 7); g.fill();
@@ -1103,20 +1129,9 @@ function parkDraw() {
   }
 }
 // ---------- Jeux du parc : de temps en temps (2 ans et plus), un enfant utilise une installation ----------
-const ACT_MAX = 9, bez = (p, a, b, c, d) => { const q = 1 - p; return q * q * q * a + 3 * q * q * p * b + 3 * q * p * p * c + p * p * p * d; }, mixN = (a, b, p) => a + (b - a) * Math.max(0, Math.min(1, p)), SWT = [0, 0];
+const ACT_MAX = 16, bez = (p, a, b, c, d) => { const q = 1 - p; return q * q * q * a + 3 * q * q * p * b + 3 * q * p * p * c + p * p * p * d; }, mixN = (a, b, p) => a + (b - a) * Math.max(0, Math.min(1, p)), SWT = [0, 0];
 const ballG = (g, x, y, r, c = "#fff") => { g.fillStyle = c; g.strokeStyle = "#4a4558"; g.lineWidth = 2; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.stroke(); };
-const swSeat = n => { const a = SWT[n], x0 = 1560 + [-26, 48][n]; return [x0 + Math.sin(a) * 130, 705 + Math.cos(a) * 130, a, x0]; };
-function drawSwings(g) { // les deux balançoires, toujours dessinées à part du décor
-  for (let n = 0; n < 2; n++) { const [x, y, a, x0] = swSeat(n), busy = [...PK.kids.values()].some(k => k.act && k.act.on && k.act.slot === "bal" + n); if (!busy) SWT[n] *= .97; g.strokeStyle = "#8a7a8a"; g.lineWidth = 4; g.beginPath(); for (const s of [-24, 24]) { g.moveTo(x0 + s, 705); g.lineTo(x + s * Math.cos(a), y - s * Math.sin(a)); } g.stroke(); g.save(); g.translate(x, y); g.rotate(-a); g.fillStyle = ["#f06a6a", "#5fa8f0"][n]; g.beginPath(); if (g.roundRect) g.roundRect(-34, -4, 68, 14, 7); else g.rect(-34, -4, 68, 14); g.fill(); g.restore(); }
-}
-// f(t, p, H) : place du dessin (x, y = pieds), r = inclinaison, sy = tassement, z = profondeur, cut = hauteur sous laquelle il est caché
-const PARC_ACTS = [
-  { slot: "tob", at: [890, 570], end: [1232, 576], dur: 7, f: (t, p, H) => p < .34 ? { x: 890, y: mixN(566, 386, p / .34), z: 566, r: Math.sin(t * 9) * .05 } : p < .46 ? { x: mixN(890, 946, (p - .34) / .12), y: 386, z: 566, sy: .86 } : p < .7 ? (q => ({ x: 960 + bez(q, -20, 60, 80, 236), y: 560 + bez(q, -186, -176, -50, -18) + 8, z: 575, r: .34 * Math.sin(q * 3.1) + .1, sy: .82 }))(((p - .46) / .24) ** 1.5) : { x: mixN(1196, 1232, (p - .7) / .1), y: 576, z: 576, sy: p < .78 ? .9 : 1, hop: p > .8 ? Math.abs(Math.sin(t * 6)) * 8 : 0 } },
-  ...[0, 1].map(n => ({ slot: "bal" + n, at: [1534 + n * 74, 925], end: [1534 + n * 74, 940], dur: 12, f: (t, p, H) => { SWT[n] = Math.sin(t * 2.5) * .55 * Math.min(1, t / 2.5) * Math.min(1, (12 - t) / 2); const [x, y, a] = swSeat(n); return { x, y: y + H * .3, r: -a, z: 899, piv: H * .3, air: 1 }; } })),
-  ...[[272, 590], [350, 604], [430, 588]].map(([x, y], n) => ({ slot: "sab" + n, at: [x, y], end: [x, y + 20], dur: 14, f: (t, p, H) => ({ x, y: y + 2, z: y, sy: .8 + Math.sin(t * 5) * .03, r: Math.sin(t * 2.5) * .06 }), post: (g, s, H, t, p) => { const k = Math.min(1, p * 1.5) * .8 + .12; g.save(); g.translate(x + 44, y + 6); g.scale(k, k); g.fillStyle = "#e5bd6a"; g.strokeStyle = "#b5873c"; g.lineWidth = 2; g.beginPath(); g.moveTo(-26, 0); g.lineTo(-22, -26); for (const a of [-22, -14, -14, -6, -6, 6, 6, 14, 14, 22]) g.lineTo(a, (a / 8 | 0) % 2 ? -26 : -32); g.lineTo(22, -26); g.lineTo(26, 0); g.closePath(); g.fill(); g.stroke(); if (p > .6) { g.strokeStyle = "#8a5a30"; g.beginPath(); g.moveTo(0, -30); g.lineTo(0, -50); g.stroke(); g.fillStyle = "#ff6f9c"; g.beginPath(); g.moveTo(0, -50); g.lineTo(16, -45); g.lineTo(0, -39); g.fill(); } g.restore(); } })),
-  { slot: "bat", at: [1330, 562], end: [1330, 566], dur: 18, f: (t, p, H) => { const e = p < .06 ? p / .06 : p > .94 ? (1 - p) / .06 : 1, a = Math.PI / 2 + p * 6.283, x = 1330 + Math.cos(a) * 130, y = 432 + Math.sin(a) * 34; return { x, y: mixN(562, y, e) + Math.sin(t * 2) * 2, z: mixN(562, y, e) + 30, r: Math.sin(t * 2) * .04, cut: e >= 1 ? y - H * .16 : null, air: 1, boat: e >= 1 ? [x, y, Math.sin(t * 2) * .04] : null, sy: .94 }; }, post: (g, s) => { if (!s.boat) return; const [x, y, r] = s.boat; g.save(); g.translate(x, y); g.rotate(r); g.fillStyle = "#e5646f"; g.strokeStyle = "#8f2a34"; g.lineWidth = 3; g.beginPath(); g.moveTo(-46, -18); g.lineTo(46, -18); g.quadraticCurveTo(38, 14, 22, 14); g.lineTo(-22, 14); g.quadraticCurveTo(-38, 14, -46, -18); g.closePath(); g.fill(); g.stroke(); g.fillStyle = "#fff"; g.fillRect(-40, -12, 80, 5); g.restore(); } },
-  ...[0, 1, 2].map(n => ({ slot: "ron" + n, at: [640 + (n - 1) * 70, 1016], end: [640 + (n - 1) * 110, 1060], dur: 9, f: (t, p, H) => { const a = t * 1.5 + n * 2.09; return { x: 640 + Math.cos(a) * 96, y: 1000 + Math.sin(a) * 32, z: 1000 + Math.sin(a) * 32, hop: Math.abs(Math.sin(t * 6)) * 12, r: Math.sin(t * 6) * .06 }; } }))
-];
+const PARC_ACTS = []; // plus de jeux d'office : tout s'achète avec les XP (parc2.js)
 const ITEM_ACTS = { // installations achetées : i = l'élément posé, k = son échelle
   trampo: (i, k) => ({ at: [i.x, i.y + 22], dur: 9, f: t => { const h = Math.abs(Math.sin(t * 3.3)); return { x: i.x, y: i.y - 30 * k, z: i.y + 1, hop: h * 88 * k, r: Math.sin(t * 3.3) * .1, sy: h < .15 ? .86 : 1, air: 1 }; } }),
   gonflable: (i, k) => ({ at: [i.x, i.y + 24], dur: 10, f: t => { const h = Math.abs(Math.sin(t * 2.9)); return { x: i.x + Math.sin(t * .9) * 60 * k, y: i.y - 58 * k, z: i.y + 1, hop: h * 60 * k, r: Math.sin(t * 2) * .14, sy: h < .15 ? .85 : 1, air: 1 }; } }),
@@ -1136,23 +1151,28 @@ const ITEM_ACTS = { // installations achetées : i = l'élément posé, k = son 
   peinture: (i, k) => ({ at: [i.x - 52 * k, i.y + 12], dur: 10, f: t => ({ x: i.x - 52 * k + Math.sin(t * 3) * 5, y: i.y + 12, z: i.y + 12, r: Math.sin(t * 3) * .07 }) }),
   telescope: (i, k) => ({ at: [i.x - 44 * k, i.y + 8], dur: 8, f: t => ({ x: i.x - 44 * k, y: i.y + 8, z: i.y + 8, r: -.07 + Math.sin(t) * .02 }) })
 };
-function actFor(i) { const mk = ITEM_ACTS[i.k]; return mk ? { slot: i, item: i, ...mk(i, itemK(i.y)) } : null; }
+const SEATS = new WeakMap(), seatOf = (i, j) => { if (!j) return i; let L = SEATS.get(i); if (!L) SEATS.set(i, L = []); return L[j] ||= { seat: j }; };
+const pkUsers = i => { const L = []; for (const q of PK.kids.values()) if (q.act && q.act.on && q.act.item === i) L.push(q); return L; };
+Object.assign(ITEM_ACTS, PARC.acts ? PARC.acts({ mixN, bez, ballG, PK, stgOf, PKH }) : {}); const PARC_LIVE = PARC.live ? PARC.live({ mixN, bez, ballG, PK }) : {};
+function actFor(i) { const mk = ITEM_ACTS[i.k], x = PARC.byId[i.k]; if (!mk || !x) return []; const n = x.seats || 1, k = itemK(i.y); return Array.from({ length: n }, (_, j) => ({ slot: seatOf(i, j), item: i, seat: j, bb: x.bb, ...mk(i, k, j) })); }
+PET.park.seen ||= {};
+function parkSeen(k) { const it = k.act && k.act.item, x = it && PARC.byId[it.k]; if (!x || !x.d || PET.park.seen[x.id]) return; PET.park.seen[x.id] = 1; parkSave(); const a = ANIMAL_BY_ID[k.id]; document.querySelectorAll(".toast").forEach(q => q.remove()); const t = document.createElement("div"); t.className = "toast ok pkfind"; t.setAttribute("role", "status"); t.innerHTML = `🔍 <b>Découverte : ${esc(x.n)}</b><br>${esc(a ? shortName(a) : "Un enfant")} ${esc(x.d)}`; document.body.appendChild(t); setTimeout(() => t.classList.add("out"), 5200); setTimeout(() => t.remove(), 5800); }
 function actList(k) { // ce qui est libre et pas trop loin
   const busy = new Set([...PK.kids.values()].filter(q => q !== k && q.act).map(q => q.act.slot)); if (busy.size >= ACT_MAX) return [];
-  return [...(PK.edit ? [] : PET.park.items.map(actFor).filter(Boolean).flatMap(a => [a, a])), ...PARC_ACTS].filter(a => !busy.has(a.slot) && Math.hypot(a.at[0] - k.x, a.at[1] - k.y) < 760);
+  const st = stgOf(k.id); return [...(PK.edit ? [] : PET.park.items.flatMap(actFor)), ...PARC_ACTS].filter(a => !busy.has(a.slot) && (st > 1 || a.bb) && Math.hypot(a.at[0] - k.x, a.at[1] - k.y) < 1300 && !(a.big && st < 3));
 }
 function actStart(k, only) {
   const L = only || actList(k); if (!L.length) return false; const a = pickOne(L), [x, y] = a.at; if (inPond(x, y)) return false;
   for (let i = 1; i <= 10; i++) if (inPond(k.x + (x - k.x) * i / 10, k.y + (y - k.y) * i / 10)) return false;
   k.act = { ...a, on: false, t: 0 }; k.tx = x; k.ty = y; return true;
 }
-function actStep(k, dt) { const a = k.act; a.t += dt; k.moving = false; if (a.t < a.dur && !(a.item && (PK.edit || !PET.park.items.includes(a.item)))) return; const [x, y] = a.end || a.at; k.x = k.tx = x; k.y = k.ty = y; k.act = null; k.wait = 2 + Math.random() * 5; }
+function actStep(k, dt) { const a = k.act; a.t += dt; k.moving = false; if (a.t < a.dur && !(a.item && (PK.edit || !PET.park.items.includes(a.item)))) return; const [x, y] = a.end || a.at; k.x = k.tx = Math.max(60, Math.min(PK.W - 60, x)); k.y = k.ty = Math.max(330, Math.min(PK.H - 30, y)); k.act = null; k.wait = 2 + Math.random() * 5; }
 function drawActing(g, k, z, dpr) {
   const st = stgOf(k.id), sp = PK.spr.get(k.id + "|" + st), a = k.act, s = k.s, H = PKH[st] * (.86 + .28 * (a.at[1] / PK.H)), hop = s.hop || 0;
   if (!s.air) { g.fillStyle = "rgba(40,60,30,.2)"; g.beginPath(); g.ellipse(s.x, s.y, H * .26, H * .06, 0, 0, 7); g.fill(); }
   if (k.id === PK.sel || k.id === PET.kid) { g.strokeStyle = k.id === PK.sel ? "#7c5cf0" : "#f5b22e"; g.lineWidth = 4; g.beginPath(); g.ellipse(s.x, s.y - hop, H * .36, H * .1, 0, 0, 7); g.stroke(); }
-  if (sp) { g.save(); if (s.cut) { g.beginPath(); g.rect(s.x - 400, s.y - 900, 800, 900 - (s.y - s.cut)); g.clip(); } const pv = s.piv || 0, sw = sp.w * H, sh = sp.h * H, px = sh * z * dpr, im = sp.mip[px < SPR_H * .3 ? 2 : px < SPR_H * .62 ? 1 : 0]; g.translate(s.x, s.y - hop - pv); g.rotate(s.r || 0); g.translate(0, pv); g.scale(1, s.sy || 1); g.drawImage(im, -sw * sp.cx, -sh * sp.by, sw, sh); g.restore(); }
-  if (a.post) a.post(g, s, H, a.t, a.t / a.dur);
+  if (sp) { g.save(); if (s.cut) { g.beginPath(); g.rect(s.x - 400, s.y - 900, 800, 900 - (s.y - s.cut)); g.clip(); } const pv = s.piv || 0, sw = sp.w * H, sh = sp.h * H, px = sh * z * dpr, im = sp.mip[px < SPR_H * .3 ? 2 : px < SPR_H * .62 ? 1 : 0]; g.translate(s.x, s.y - hop - pv); g.rotate(s.r || 0); g.translate(0, pv); g.scale(s.sx || 1, s.sy || 1); g.drawImage(im, -sw * sp.cx, -sh * sp.by, sw, sh); g.restore(); }
+  if (a.post) a.post(g, s, H, a.t, a.t / a.dur, sp);
   PK.hits.push([k.id, s.x, s.y - hop, H]);
   if (k.id === PK.sel || z > 1.15) { const n = shortName(ANIMAL_BY_ID[k.id]), fs = Math.max(11, 13 / z * Math.min(z, 1.2)); g.font = `800 ${fs}px Nunito, sans-serif`; const tw = g.measureText(n).width + fs; g.fillStyle = k.id === PK.sel ? "#7c5cf0" : "rgba(255,255,255,.9)"; g.beginPath(); if (g.roundRect) g.roundRect(s.x - tw / 2, s.y + 6, tw, fs * 1.55, fs); else g.rect(s.x - tw / 2, s.y + 6, tw, fs * 1.55); g.fill(); g.fillStyle = k.id === PK.sel ? "#fff" : "#3a2a55"; g.textAlign = "center"; g.fillText(n, s.x, s.y + 6 + fs * 1.13); }
   if (k.id === PET.kid) { g.font = `${18 / Math.max(.7, z)}px sans-serif`; g.textAlign = "center"; g.fillText("⭐", s.x, s.y - H - 8 - hop); }
@@ -1160,15 +1180,26 @@ function drawActing(g, k, z, dpr) {
 const shortName = a => a.name;
 let parkT = 0; const CALM = matchMedia("(prefers-reduced-motion: reduce)");
 function parkLoop(ts) {
-  const cv = parkCv(); if (!cv) { PK.raf = 0; return; } PK.raf = requestAnimationFrame(parkLoop); if (document.hidden || ts - parkT < 33) return; const dt = Math.min(.1, (ts - parkT) / 1000); parkT = ts; const bx = cv.getBoundingClientRect(); if (bx.bottom < 0 || bx.top > innerHeight) return;
+  const cv = parkCv(); if (!cv) { PK.raf = 0; return; } PK.raf = requestAnimationFrame(parkLoop); if (document.hidden || ts - parkT < 33) return; const dt = Math.min(.1, (ts - parkT) / 1000); parkT = ts; PK.T += dt; const bx = cv.getBoundingClientRect(); if (bx.bottom < 0 || bx.top > innerHeight) return;
   if (!CALM.matches) for (const k of PK.kids.values()) {
     const st = stgOf(k.id), v = [0, 20, 34, 52, 46, 48][st]; k.ph += dt; if (k.act && k.act.on) { actStep(k, dt); continue; } if (k.id === PK.sel || !v) { k.moving = false; continue; }
     const dx = k.tx - k.x, dy = k.ty - k.y, d = Math.hypot(dx, dy);
-    if (d < 4) { k.moving = false; if (k.act) { k.act.on = true; k.act.t = 0; continue; } k.wait -= dt; if (k.wait <= 0 && st > 1 && Math.random() < .3 && actStart(k)) continue; if (k.wait <= 0) { k.wait = 1 + Math.random() * 6; const near = PET.park.items.length && Math.random() < .35 ? PET.park.items.filter(i => Math.hypot(i.x - k.x, i.y - k.y) < 520) : [], go = near.length ? pickOne(near) : null, a = Math.random() * 6.283, q = 50 + Math.random() * 190; if (go) { k.tx = Math.max(60, Math.min(1740, go.x + (Math.random() - .5) * 150)); k.ty = Math.max(330, Math.min(1120, go.y + 8 + Math.random() * 34)); k.wait = 5 + Math.random() * 7; } else k.tx = Math.max(60, Math.min(1740, k.x + Math.cos(a) * q)); if (!go) k.ty = Math.max(330, Math.min(1120, k.y + Math.sin(a) * q * .6)); for (let i = 1; i <= 8; i++) if (inPond(k.x + (k.tx - k.x) * i / 8, k.y + (k.ty - k.y) * i / 8)) { k.tx = k.x; k.ty = k.y; break; } } }
+    if (d < 4) { k.moving = false; if (k.act) { k.act.on = true; k.act.t = 0; parkSeen(k); continue; } k.wait -= dt; if (k.wait <= 0 && st > 0 && Math.random() < (st > 1 ? .38 : .22) && actStart(k)) continue; if (k.wait <= 0) { k.wait = 1 + Math.random() * 6; const near = PET.park.items.length && Math.random() < .35 ? PET.park.items.filter(i => Math.hypot(i.x - k.x, i.y - k.y) < 520) : [], go = near.length ? pickOne(near) : null, a = Math.random() * 6.283, q = 50 + Math.random() * 190; if (go) { k.tx = Math.max(60, Math.min(PK.W - 60, go.x + (Math.random() - .5) * 150)); k.ty = Math.max(330, Math.min(PK.H - 30, go.y + 8 + Math.random() * 34)); k.wait = 5 + Math.random() * 7; } else k.tx = Math.max(60, Math.min(PK.W - 60, k.x + Math.cos(a) * q)); if (!go) k.ty = Math.max(330, Math.min(PK.H - 30, k.y + Math.sin(a) * q * .6)); for (let i = 1; i <= 8; i++) if (inPond(k.x + (k.tx - k.x) * i / 8, k.y + (k.ty - k.y) * i / 8)) { k.tx = k.x; k.ty = k.y; break; } } }
     else { k.moving = true; k.dir = dx > 0 ? 1 : -1; k.x += dx / d * v * dt; k.y += dy / d * v * dt; }
   }
   parkDraw();
 }
+// ---------- Un jeu de la garderie offert pour chaque chapitre de physique-chimie réussi ----------
+const GS = (() => { const L = PARC.rewardOrder ? PARC.rewardOrder() : [], m = {}, back = {}; let n = 0; for (const k of Object.keys(SECT)) { const f = FICHE[SECT[k].f]; if (!f || f.maths || !SECT[k].ids.length) continue; const id = L[n++]; if (id) { m[k] = id; back[id] = k; } } return { m, back }; })();
+PET.park.won ||= {}; PET.park.items.forEach(i => { i.x = Math.max(60, Math.min(PK.W - 60, i.x)); i.y = Math.max(300, Math.min(PK.H - 20, i.y)); }); // éléments posés dans un parc d'une autre taille
+const sectOk = k => SECT[k].ids.filter(id => PROG[id] && PROG[id].r === 1).length;
+const sectName = k => `« ${SECT[k].t} » (fiche ${SECT[k].f})`;
+function sectCheck() { const got = []; for (const k in GS.m) if (!PET.park.won[k] && sectOk(k) === SECT[k].ids.length) { PET.park.won[k] = Date.now(); const id = GS.m[k]; PET.park.bag[id] = bagN(id) + 1; got.push(k); } if (got.length) parkSave(); return got; }
+function giftToast(w) { if (!w.length) return; setTimeout(() => { const x = PARC.byId[GS.m[w[0]]], t = document.createElement("div"); t.className = "toast ok pkfind"; t.setAttribute("role", "status"); t.innerHTML = w.length === 1 ? `🏆 <b>Chapitre réussi : ${esc(sectName(w[0]))} !</b><br>🎁 Tu gagnes <b>${esc(x.n)}</b> pour ta garderie : il t'attend dans « Aménager le parc ».` : `🎁 <b>${w.length} jeux gagnés pour ta garderie</b> grâce à tes chapitres réussis ! Ils t'attendent dans « Aménager le parc ».`; document.body.appendChild(t); setTimeout(() => t.classList.add("out"), 6500); setTimeout(() => t.remove(), 7100); }, 450); }
+const giftOf = k => GS.m[k] && PARC.byId[GS.m[k]];
+function sectGift(k) { const x = giftOf(k); if (!x) return ""; const won = PET.park.won[k], ok = sectOk(k), tot = SECT[k].ids.length; return `<a class="giftrow" href="#/garderie" style="display:flex;align-items:center;gap:10px;margin:4px 0 8px;padding:6px 10px;border-radius:12px;background:${won ? "#e9f8ee" : "#f6f0ff"};text-decoration:none;color:inherit"><span style="flex:none;width:46px;height:40px">${PARC.svg(x).replace("<svg ", '<svg width="46" height="40" ')}</span><span class="small">${won ? `🏆 Chapitre réussi : tu as gagné <b>${esc(x.n)}</b> pour ta garderie !` : `🎁 Réussis toutes les questions de ce chapitre (${ok}/${tot}) pour gagner <b>${esc(x.n)}</b> pour ta garderie.`}</span></a>`; }
+const parkTag = x => { const k = GS.back[x.id]; return k ? `<span class="small">${PET.park.won[k] ? "🏆 Gagné" : `🎁 Fiche ${SECT[k].f}`}</span>` : ""; };
+const parkInfo = x => { const k = GS.back[x.id]; return k ? `<p class="small">${PET.park.won[k] ? `🏆 Gagné avec le chapitre ${esc(sectName(k))}.` : `🎁 Ou gratuit : réussis toutes les questions du chapitre ${esc(sectName(k))} (${sectOk(k)}/${SECT[k].ids.length}) et il est à toi.`}</p>` : ""; };
 function parkCard() { // la fiche de l'enfant touché dans le parc (ou de l'élément, en mode aménagement)
   if (PK.edit) { const i = PET.park.items[PK.isel], x = i && PARC.byId[i.k]; return x ? `<div class="pkc"><span class="pki">${PARC.svg(x)}</span><span class="pkt"><b>${esc(x.n)}</b><span class="small">Fais-le glisser pour le déplacer</span></span><button data-act="pkFlip">Retourner</button><button data-act="pkBag">Ranger</button></div>` : `<span class="small">${PET.park.items.length ? "Touche un élément que tu as posé pour le déplacer, le retourner ou le ranger." : "Achète un élément dans « Aménager le parc », juste en dessous."}</span>`; }
   const a = ANIMAL_BY_ID[PK.sel]; if (!a || !PET.kids.includes(a.id)) return `<span class="small">${PET.kids.length > 1 ? "Glisse pour te promener, pince ou utilise + et − pour zoomer." : ""}</span>`;
@@ -1180,7 +1211,7 @@ function parkStart() { // branche les gestes (souris, doigt, pincement, molette,
   const P = new Map(); let moved = 0, d0 = 0; const pos = e => { const b = cv.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
   cv.addEventListener("gesturestart", e => e.preventDefault());
   cv.onpointerdown = e => { try { cv.setPointerCapture(e.pointerId); } catch {} P.set(e.pointerId, pos(e)); if (P.size === 1) { moved = 0; PK.drag = -1; if (PK.edit) { const n = itemAt(...pos(e)); if (n >= 0) { PK.drag = n; PK.isel = n; parkDraw(); } } } if (P.size === 2) { const [a, b] = [...P.values()]; d0 = Math.hypot(a[0] - b[0], a[1] - b[1]); moved = 99; } };
-  cv.onpointermove = e => { if (!P.has(e.pointerId)) return; const q = pos(e), o = P.get(e.pointerId); if (P.size === 1) { moved += Math.hypot(q[0] - o[0], q[1] - o[1]); if (moved > 6 && PK.drag >= 0) { const i = PET.park.items[PK.drag]; i.x = Math.max(60, Math.min(1740, i.x + (q[0] - o[0]) / PK.z)); i.y = Math.max(300, Math.min(1130, i.y + (q[1] - o[1]) / PK.z)); parkDraw(); } else if (moved > 6) { PK.x -= (q[0] - o[0]) / PK.z; PK.y -= (q[1] - o[1]) / PK.z; parkClamp(cv); parkDraw(); } P.set(e.pointerId, q); } else if (P.size === 2) { P.set(e.pointerId, q); const [a, b] = [...P.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (d0 > 0) parkZoom(d / d0, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2); d0 = d; } };
+  cv.onpointermove = e => { if (!P.has(e.pointerId)) return; const q = pos(e), o = P.get(e.pointerId); if (P.size === 1) { moved += Math.hypot(q[0] - o[0], q[1] - o[1]); if (moved > 6 && PK.drag >= 0) { const i = PET.park.items[PK.drag]; i.x = Math.max(60, Math.min(PK.W - 60, i.x + (q[0] - o[0]) / PK.z)); i.y = Math.max(300, Math.min(PK.H - 20, i.y + (q[1] - o[1]) / PK.z)); parkDraw(); } else if (moved > 6) { PK.x -= (q[0] - o[0]) / PK.z; PK.y -= (q[1] - o[1]) / PK.z; parkClamp(cv); parkDraw(); } P.set(e.pointerId, q); } else if (P.size === 2) { P.set(e.pointerId, q); const [a, b] = [...P.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (d0 > 0) parkZoom(d / d0, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2); d0 = d; } };
   const up = e => { if (!P.has(e.pointerId)) return; const q = P.get(e.pointerId); P.delete(e.pointerId); if (!P.size && PK.drag >= 0) { PK.drag = -1; const c = document.getElementById("parkcard"); if (c) c.innerHTML = parkCard(); if (moved > 6) { const i = PET.park.items[PK.isel]; i.x = Math.round(i.x); i.y = Math.round(i.y); parkSave(); } return; } if (!P.size && moved <= 8 && e.type === "pointerup") { if (PK.edit) { PK.isel = -1; const c = document.getElementById("parkcard"); if (c) c.innerHTML = parkCard(); parkDraw(); } else parkPick(q[0], q[1]); } }; cv.onpointerup = up; cv.onpointercancel = up;
   cv.onwheel = e => { e.preventDefault(); const q = pos(e); parkZoom(Math.exp(-e.deltaY * .0016), q[0], q[1]); };
   cv.onkeydown = e => { const s = 60 / PK.z, m = { ArrowLeft: [-s, 0], ArrowRight: [s, 0], ArrowUp: [0, -s], ArrowDown: [0, s] }[e.key]; if (m) { e.preventDefault(); PK.x += m[0]; PK.y += m[1]; parkClamp(cv); parkDraw(); } else if (e.key === "+" || e.key === "=") parkZoom(1.3); else if (e.key === "-") parkZoom(.77); };
@@ -1320,7 +1351,7 @@ const ACT = {
   pkEdit: () => { PK.edit = !PK.edit; PK.isel = -1; PK.sel = null; if (PK.edit) OPENS.pkshop = true; render(); },
   pkFlip: () => { const i = PET.park.items[PK.isel]; if (!i) return; i.f = i.f ? 0 : 1; parkSave(); parkDraw(); },
   pkBag: () => { const i = PET.park.items[PK.isel]; if (!i) return; PET.park.items.splice(PK.isel, 1); PET.park.bag[i.k] = bagN(i.k) + 1; PK.isel = -1; parkSave(); render(); toast("Rangé dans ta réserve : tu pourras le reposer gratuitement.", "ok"); },
-  pkBuy: el => { const x = PARC.byId[el.dataset.id]; if (!x) return; if (bagN(x.id)) { if (PET.park.items.length >= PARK_MAX) return placeItem(x.id); PET.park.bag[x.id]--; return placeItem(x.id); } const W = wallet(), can = W >= x.p; modal(`<h2>${esc(x.n)}</h2><div class="pkbig">${PARC.svg(x)}</div><p>💎 <b>${x.p} XP</b> · il te reste ${W.toLocaleString("fr")} XP</p>${can ? "" : `<p class="small">Il te manque ${(x.p - W).toLocaleString("fr")} XP.</p>`}<div class="actions center"><button class="primary" data-act="pkPay" data-id="${x.id}" ${can ? "" : "disabled"}>Acheter et poser</button><button data-act="closeM">Fermer</button></div>`); },
+  pkBuy: el => { const x = PARC.byId[el.dataset.id]; if (!x) return; if (bagN(x.id)) { if (PET.park.items.length >= PARK_MAX) return placeItem(x.id); PET.park.bag[x.id]--; return placeItem(x.id); } const W = wallet(), can = W >= x.p; modal(`<h2>${esc(x.n)}</h2><div class="pkbig">${PARC.svg(x)}</div>${parkInfo(x)}<p>💎 <b>${x.p} XP</b> · il te reste ${W.toLocaleString("fr")} XP</p>${can ? "" : `<p class="small">Il te manque ${(x.p - W).toLocaleString("fr")} XP.</p>`}<div class="actions center"><button class="primary" data-act="pkPay" data-id="${x.id}" ${can ? "" : "disabled"}>Acheter et poser</button><button data-act="closeM">Fermer</button></div>`); },
   pkPay: el => { const x = PARC.byId[el.dataset.id]; if (!x || wallet() < x.p) return; if (PET.park.items.length >= PARK_MAX) return placeItem(x.id); WARD.spent = (WARD.spent || 0) + x.p; save(K_WARD, WARD); document.querySelector(".modal")?.remove(); placeItem(x.id); toast(`${esc(x.n)} : fais glisser pour choisir sa place !`, "ok"); },
   pkTheme: el => { const x = PARC.themes.find(q => q.id === el.dataset.id); if (!x) return; if (PET.park.themes.includes(x.id)) { PET.park.theme = x.id; parkSave(); return render(); } const W = wallet(), can = W >= x.p; modal(`<h2>${esc(x.n)}</h2><p>Change les couleurs du parc.</p><p>💎 <b>${x.p} XP</b> · il te reste ${W.toLocaleString("fr")} XP</p><div class="actions center"><button class="primary" data-act="pkPayT" data-id="${x.id}" ${can ? "" : "disabled"}>${can ? "Acheter" : `Il te manque ${x.p - W} XP`}</button><button data-act="closeM">Fermer</button></div>`); },
   pkPayT: el => { const x = PARC.themes.find(q => q.id === el.dataset.id); if (!x || PET.park.themes.includes(x.id) || wallet() < x.p) return; WARD.spent = (WARD.spent || 0) + x.p; save(K_WARD, WARD); PET.park.themes.push(x.id); PET.park.theme = x.id; parkSave(); document.querySelector(".modal")?.remove(); render(); toast(`${esc(x.n)} : le parc a changé de couleurs !`, "ok"); },
@@ -1440,4 +1471,4 @@ showDaily(); document.addEventListener("visibilitychange", () => { if (!document
 if (retro.length) toast(`🎁 ${plural(retro.length, "accessoire")} pour ton compagnon, pour tes niveaux déjà atteints !`, "ok");
 try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch {}
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
-
+setTimeout(() => { try { giftToast(sectCheck()); } catch (e) { } }, 1800); // chapitres déjà réussis avant cette version
