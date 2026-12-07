@@ -49,8 +49,9 @@ const norm = s => String(s).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "
 const PKX = window.PKX || null, PKB = new Map(), PKU = new Map();
 const pkHtml = h => PKX ? String(h).replace(/ src="((?:phys|maths)\/[^"]+\.png)"/g, ' data-pk="$1"') : h;
 // les paquets peuvent être dans le dossier « packs » ou à côté de index.html (envoi par le site GitHub, qui aplatit les dossiers)
+const PKV = "2"; // change quand les paquets changent (évite les vieilles copies en cache)
 let PKDIR = null; const PKDIRS = ["", "packs/"];
-function pkGet(dir, name) { return new Promise((ok, ko) => { const x = new XMLHttpRequest(); x.open("GET", dir + name + ".bin"); x.responseType = "arraybuffer"; x.onload = () => x.status === 200 || (x.status === 0 && x.response && x.response.byteLength) ? ok(x.response) : ko(new Error("paquet " + name)); x.onerror = () => ko(new Error("paquet " + name)); x.send(); }); }
+function pkGet(dir, name) { return new Promise((ok, ko) => { const x = new XMLHttpRequest(); x.open("GET", dir + name + ".bin?v=" + PKV); x.responseType = "arraybuffer"; x.onload = () => x.status === 200 || (x.status === 0 && x.response && x.response.byteLength) ? ok(x.response) : ko(new Error("paquet " + name)); x.onerror = () => ko(new Error("paquet " + name)); x.send(); }); }
 async function pkTry(name) { // d'abord l'endroit qui a déjà marché, puis les autres
   const dirs = PKDIR === null ? PKDIRS : [PKDIR, ...PKDIRS.filter(d => d !== PKDIR)];
   for (const d of dirs) { try { const b = await pkGet(d, name); PKDIR = d; return b; } catch {} }
@@ -60,7 +61,7 @@ function pkBuf(name) {
   if (!PKB.has(name)) { const p = pkTry(name); PKB.set(name, p); p.catch(() => PKB.delete(name)); if (PKB.size > 10) PKB.delete(PKB.keys().next().value); }
   return PKB.get(name);
 }
-const pkFiles = () => [...new Set(Object.values(PKX).map(e => (PKDIR || "") + e[0] + ".bin"))];
+const pkFiles = () => [...new Set(Object.values(PKX).map(e => (PKDIR || "") + e[0] + ".bin?v=" + PKV))];
 async function pkUrl(k) { if (PKU.has(k)) return PKU.get(k); const e = PKX[k]; if (!e) throw new Error(k); const b = await pkBuf(e[0]); const u = URL.createObjectURL(new Blob([new Uint8Array(b, e[1], e[2])], { type: "image/png" })); PKU.set(k, u); return u; }
 function hydratePk(root = document) {
   if (!PKX) return;
@@ -102,7 +103,7 @@ function catchUp() {
   const L = [np && plural(np, "animal", "animaux"), got.kid && plural(got.kid, "enfant"), got.kib && plural(got.kib, "croquette"), got.gift && "1 cadeau", acc && plural(acc, "accessoire"), gear && plural(gear, "accessoire") + " de compagnon"].filter(Boolean);
   return { n: g + b, won: L.length ? `Tu as gagné : ${L.join(", ")} !` : "" };
 }
-const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1, STANDALONE = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true, CNAME = "jadmathsl-v2";
+const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1, STANDALONE = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true, CNAME = "jadmathsl-v3";
 let SESSION = null;
 let MSG = "";
 
