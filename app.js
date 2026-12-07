@@ -15,8 +15,12 @@ P.ents.forEach(e => {
 });
 // ---------- Maths : un « élément » du cours (définition, proposition, théorème, remarque…) et ses questions ----------
 const MIT = Object.fromEntries(MX.items.map(o => [o.id, o])), MCH = Object.fromEntries(MX.chapters.map(c => [c.n, c]));
-const MQ_ORDER = { n: 0, e: 1, t: 2, r: 3 };
+const MQ_ORDER = { n: 0, e: 1, t: 2, r: 3, h: 4 };
 MX.qs.forEach(m => { const o = MIT[m.it]; if (!o) return; const q = { id: m.id, e: o.id, m, i: 0, f: 100 + o.ch, c: "maths", clk: 1, pic: "", kd: o.k, qt: m.y }; QS.push(q); (QBY[o.id] ||= []).push(q);
+  const sk = q.f + "|" + (o.sec || ""); (SECT[sk] ||= { k: sk, t: o.sec || MCH[o.ch].t, f: q.f, ids: [] }).ids.push(q.id); });
+// les hypothèses des théorèmes : une question par théorème, rangée avec son chapitre et sa partie
+(window.THYP || []).forEach(h => { const o = MIT[h.it]; if (!o) return; const g = h.h, d = []; h.f.forEach(([i, t]) => { const v = g.slice(); if (i < 0) v.push(t); else v[i] = t; d.push(v); }); if (g.length > 1) g.forEach((_, i) => d.push(g.filter((x, j) => j !== i)));
+  const m = { id: "mh-" + o.id, it: o.id, y: "h", g, d, nf: h.f.length, c: h.c }, q = { id: m.id, e: o.id, m, i: 0, f: 100 + o.ch, c: "maths", clk: 1, pic: "", kd: o.k, qt: "h" }; QS.push(q); (QBY[o.id] ||= []).push(q);
   const sk = q.f + "|" + (o.sec || ""); (SECT[sk] ||= { k: sk, t: o.sec || MCH[o.ch].t, f: q.f, ids: [] }).ids.push(q.id); });
 for (const id in MIT) if (QBY[id]) QBY[id].sort((a, b) => MQ_ORDER[a.m.y] - MQ_ORDER[b.m.y] || (a.m.j || 0) - (b.m.j || 0)).forEach((q, i) => { q.i = i; });
 const BY_ID = Object.fromEntries(QS.map(q => [q.id, q]));
@@ -35,7 +39,7 @@ const CAT_LABEL = { physique: "Physique", chimie: "Chimie", maths: "Maths" };
 const THEMES = [...new Set(P.fiches.map(f => f.th))];
 const PIC = { bulldozer: "🚜", calc: "🧮" }, PIC_LABEL = { bulldozer: "Basique et transversal", calc: "Calcul à la main, sans calculatrice" };
 const MKINDS = ["Définition", "Proposition", "Théorème", "Corollaire", "Remarque", "Autre"], mKind = k => MKINDS.includes(k) && k !== "Autre" ? k : "Autre";
-const MQT = { n: "Nom du résultat", e: "Énoncé complet", t: "Mot caché", r: "Ligne cachée" };
+const MQT = { n: "Nom du résultat", e: "Énoncé complet", t: "Mot caché", r: "Ligne cachée", h: "Hypothèses" };
 const CLOCK = n => `<span class="clocks" title="Temps estimé : ${n} horloge${n > 1 ? "s" : ""} sur 4" aria-label="${n} horloge${n > 1 ? "s" : ""} sur 4">${[1, 2, 3, 4].map(i => `<i class="${i <= n ? "on" : ""}"></i>`).join("")}</span>`;
 const pageNo = pn => pn - 5; // numéro imprimé en bas de page du cahier
 const pageImg = pn => `phys/p/${pn}.png`;
@@ -103,7 +107,7 @@ function catchUp() {
   const L = [np && plural(np, "animal", "animaux"), got.kid && plural(got.kid, "enfant"), got.kib && plural(got.kib, "croquette"), got.gift && "1 cadeau", acc && plural(acc, "accessoire"), gear && plural(gear, "accessoire") + " de compagnon"].filter(Boolean);
   return { n: g + b, won: L.length ? `Tu as gagné : ${L.join(", ")} !` : "" };
 }
-const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1, STANDALONE = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true, CNAME = "jadmathsl-v7";
+const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1, STANDALONE = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true, CNAME = "jadmathsl-v8";
 let SESSION = null;
 let MSG = "";
 
@@ -584,7 +588,7 @@ function viewTab(tab) {
   const label = t.id === "g" ? "tout (physique, chimie et maths)" : "toute la " + t.label.toLowerCase().replace("maths", "matière : maths");
   return `${t.id === "g" ? `<section class="card hero"><a class="heroart" href="#/corps" aria-label="Mon personnage">${persoSvg({ vb: "84 -60 232 290", cls: "bust" })}</a><div class="herot"><a class="lvrow" href="#/corps">${lvBlock()}</a>${dailyStrip()}</div>${comp ? `<a class="heropet" href="#/menagerie" aria-label="${esc(comp.name)}">${petSvg(comp)}</a>` : ""}</section>` : ""}
   ${resumeBanner()}${t.id === "g" ? `<div id="offcard"></div>` : ""}${msg ? `<div class="card small">${esc(msg)}</div>` : ""}
-  <section class="card"><h2>${t.id === "g" ? "Tout réviser" : t.label}</h2>
+  ${revTools()}<section class="card"><h2>${t.id === "g" ? "Tout réviser" : t.label}</h2>
     <p class="big">${s.done} questions sur ${s.total} faites, ${s.ok} réussies, ${s.ko} échouées</p>${progressBlock(s)}
     ${list.length !== all.length ? `<p class="small">Avec tes choix : ${list.length} questions sur ${all.length}. <button class="linkbtn" data-act="fClear" data-tab="${t.id}">Tout remettre</button></p>` : ""}</section>
   <div class="actions"><button class="btn primary grow" data-act="rndAll" data-tab="${t.id}">🎲 ${t.id === "g" ? "Tout" : "Tout " + t.label.toLowerCase()} au hasard, sans tri</button></div>
@@ -674,7 +678,7 @@ const joyCls = (id, big) => { if (!isHuman(id)) return ""; const j = DAILY.joy, 
 const askNote = (id, ask) => { const st = stgOf(id), n = ask ? ask.left : 0; return ask ? ` · ${plural(n, "question")} pour toi aujourd'hui : touche sa bulle ! (${ask.r.candy ? ask.r.candy + " bonbon" + (ask.r.candy > 1 ? "s" : "") + (ask.r.kib ? " + " + ask.r.kib + " croquettes" : "") : ask.r.kib + " croquettes"})` : " · ses prochaines questions : demain"; };
 function eraseError() { // un bonbon efface la dernière erreur : la série de bonnes réponses continue
   const S = SESSION, u = S && S.undo; if (!u || S.answered == null || S.good || S.wiped || !(PET.candy > 0)) return;
-  const id = S.ids[S.pos]; PET.candy--; if (u.p) PROG[id] = u.p; else delete PROG[id]; save(K_PROG, PROG); markSeen();
+  const id = S.ids[S.pos]; PET.candy--; if (u.p) PROG[id] = u.p; else delete PROG[id]; save(K_PROG, PROG); if (u.srs) SRS[id] = u.srs; else delete SRS[id]; save(K_SRS, SRS); markSeen();
   PET.run = u.run; PET.petRun = u.petRun || 0; PET.bad = u.bad; if (!u.rate) PET.koCount = u.ko; save(K_PET, PET); syncUnlocks();
   if (u.cut && u.cut.length) { S.ids.splice(S.pos + 1, 0, ...u.cut.filter(x => !S.ids.includes(x))); S.cut = null; } // l'erreur effacée : les questions suivantes reviennent
   S.ko--; S.erased = (S.erased || 0) + 1; S.wiped = true; S.wrong = (S.wrong || []).filter(x => x !== id); S.undo = null; S.say = "";
@@ -716,6 +720,7 @@ function startSession(tab, pool, ids, label) {
 // les 4 choix : la bonne réponse et 3 autres réponses du cahier (ou les choix ⓐ ⓑ ⓒ du cahier)
 function buildOpts(q) {
   if (q.m) { const m = q.m, o = MIT[q.e];
+    if (m.y === "h") return shuffle([{ t: "hl", v: m.g, ok: true }, ...shuffle(m.d.slice(0, m.nf + 1)).slice(0, 3).map(v => ({ t: "hl", v, ok: false }))]);
     if (m.y === "n" || m.y === "t") { const good = m.y === "n" ? o.nm : o.terms[m.j].t; return shuffle([{ t: "txt", v: good, ok: true }, ...shuffle(m.d.slice()).slice(0, 3).map(v => ({ t: "txt", v, ok: false }))]); }
     if (m.y === "r") return shuffle([{ t: "crop", it: o.id, j: m.j, ok: true }, ...shuffle(m.d.slice()).slice(0, 3).map(([it, j]) => ({ t: "crop", it, j, ok: false }))]);
     return shuffle([{ t: "body", it: o.id, ok: true }, ...shuffle(m.d.slice()).slice(0, 3).map(it => ({ t: "body", it, ok: false }))]);
@@ -730,7 +735,7 @@ function buildOpts(q) {
   }
   return shuffle([{ t: "img", src: s.a, ok: true }, ...shuffle((s.d || []).slice()).slice(0, 3).map(src => ({ t: "img", src, ok: false }))]);
 }
-const optHtml = o => o.t === "let" ? `<span class="lets">${letters(o.v)}</span>` : o.t === "txt" ? `<span class="otxt">${esc(o.v)}</span>` : o.t === "crop" ? mCrop(MIT[o.it], MIT[o.it].rows[o.j]) : o.t === "body" ? mCrop(MIT[o.it], mBody(MIT[o.it]), 2, 1) : `<img class="oimg" src="${o.src}" alt="Proposition" loading="lazy">`;
+const optHtml = o => o.t === "hl" ? `<span class="otxt hl">${o.v.map(x => "• " + esc(x)).join("<br>")}</span>` : o.t === "let" ? `<span class="lets">${letters(o.v)}</span>` : o.t === "txt" ? `<span class="otxt">${esc(o.v)}</span>` : o.t === "crop" ? mCrop(MIT[o.it], MIT[o.it].rows[o.j]) : o.t === "body" ? mCrop(MIT[o.it], mBody(MIT[o.it]), 2, 1) : `<img class="oimg" src="${o.src}" alt="Proposition" loading="lazy">`;
 // ce qui change entre une question du cahier de physique-chimie et une question de maths
 function qParts(q, ans) {
   if (q.m) {
@@ -739,6 +744,7 @@ function qParts(q, ans) {
     if (m.y === "n") { fig = mFig(o, done ? [] : [[...hb, `${o.k}${o.num ? " " + o.num : ""} ( … ? … )`]], done ? [hb] : []); ask = "Quel est le nom de ce résultat ?"; box = `<b>${esc(mTitle(o))}</b>`; }
     else if (m.y === "t") { const tt = norm(o.terms[m.j].t), B = o.terms.filter(x => norm(x.t) === tt).map(x => x.b); fig = mFig(o, done ? [] : B.map(b => [...b, "?"]), done ? B : []); ask = "Quel est le mot (ou groupe de mots) caché ?"; box = `<b>« ${esc(o.terms[m.j].t)} »</b>`; }
     else if (m.y === "r") { const r = o.rows[m.j]; fig = mFig(o, done ? [] : [[...r, "Quelle ligne manque ?"]], done ? [r] : []); ask = "Quelle est la ligne cachée ?"; box = mCrop(o, r); }
+    else if (m.y === "h") { fig = `<div class="ename">${esc(mTitle(o))}</div><p><b>Conclusion :</b> ${esc(m.c)}</p>`; ask = "Quelles sont les hypothèses de ce théorème ?"; box = `<ul class="hyps">${m.g.map(x => `<li>${esc(x)}</li>`).join("")}</ul>${done ? mFig(o) : ""}`; }
     else { fig = `<div class="ename">${esc(mTitle(o))}</div>`; ask = `Quel est l'énoncé du cours ?`; box = mFig(o); }
     return { tag: `Maths · Ch. ${o.ch} · ${esc(c.t)}`, title: `<b>${esc(m.y === "e" ? o.k : m.y === "n" ? "Résultat à reconnaître" : mTitle(o))}</b>${o.sec ? ` · <span class="small">${esc(o.sec)}${o.sub ? " · " + esc(o.sub) : ""}</span>` : ""}`,
       intro: "", fig, qtext: ask, hint: "Quelle est la réponse du cours ?", ansT: "Réponse du cours", ans: box,
@@ -772,7 +778,7 @@ function viewQuiz() {
   else {
     const opts = S.opts.map((o, i) => { let cls = ""; if (ans != null) cls = o.ok ? "good" : i === ans ? "bad" : "dim";
       return `<button class="opt popt ${o.t === "txt" || o.t === "let" ? "" : "wide"} ${cls}" data-act="answer" data-i="${i}" ${ans != null ? "disabled" : ""}><span class="k">${"ABCD"[i]}</span><span class="ov2">${optHtml(o)}</span></button>`; }).join("");
-    body = `<div class="small multi-hint">${ans == null ? Q.hint : ""}</div><div class="opts popts ${S.opts.some(o => o.t === "body" || o.t === "crop") ? "stack1" : ""}">${opts}</div>`;
+    body = `<div class="small multi-hint">${ans == null ? Q.hint : ""}</div><div class="opts popts ${S.opts.some(o => o.t === "body" || o.t === "crop" || o.t === "hl") ? "stack1" : ""}">${opts}</div>`;
   }
   let after = "";
   if (ans != null) {
@@ -809,9 +815,9 @@ function answer(i) {
   const S = SESSION; if (!S || S.answered != null || !S.opts || !S.opts[i]) return;
   const q = BY_ID[S.ids[S.pos]]; S.answered = i;
   const good = S.good = !!S.opts[i].ok;
-  S.wiped = false; S.undo = good ? null : { p: PROG[q.id] ? { ...PROG[q.id] } : null, run: PET.run, petRun: PET.petRun, bad: PET.bad, ko: PET.koCount };
+  S.wiped = false; S.undo = good ? null : { srs: SRS[q.id] ? { ...SRS[q.id] } : null, p: PROG[q.id] ? { ...PROG[q.id] } : null, run: PET.run, petRun: PET.petRun, bad: PET.bad, ko: PET.koCount };
   const lv0 = level(xp()), again = !!PROG[q.id]?.r, p = PROG[q.id] || { n: 0, ok: 0 };
-  note(p, good); if (!p.n) p.f = good ? 1 : 0; p.n = (p.n || 0) + 1; p.ok = (p.ok || 0) + (good ? 1 : 0); p.r = good ? 1 : 0; p.t = Date.now(); PROG[q.id] = p; save(K_PROG, PROG); markSeen(); if (good && !q.m) giftToast(sectCheck());
+  srsNote(q.id, good); note(p, good); if (!p.n) p.f = good ? 1 : 0; p.n = (p.n || 0) + 1; p.ok = (p.ok || 0) + (good ? 1 : 0); p.r = good ? 1 : 0; p.t = Date.now(); PROG[q.id] = p; save(K_PROG, PROG); markSeen(); if (good && !q.m) giftToast(sectCheck());
   if (good && again) { WARD.spent = (WARD.spent || 0) + 5 * q.clk; save(K_WARD, WARD); } // question déjà maîtrisée : moitié moins d'XP à dépenser
   GW = q.clk; S.ev = good ? goodAnswer() : badAnswer(); GW = 1; if (S.undo) S.undo.rate = !!S.ev.rate; if (!good && S.ask) askOver(S); S.ev.fresh = syncUnlocks().map(a => a.id);
   S.say = ""; if (S.ev.kid && ANIMAL_BY_ID[S.ev.kid]?.totor) { S.say = "Joyeux 19 ans mon petit vicou 🫶"; setTimeout(() => modal(`<h2>Joyeux 19 ans mon petit vicou 🫶</h2><div class="pkbig">${petSvg(ANIMAL_BY_ID[S.ev.kid], "pet-svg", { mood: "happy" })}</div><p><b>Totor le Taureau</b> arrive à la garderie, avec son gâteau d'anniversaire !</p><div class="actions center"><button class="primary" data-act="closeM">🎂 Youpi !</button></div>`), 600); } else if (S.ev.kid) S.say = "Youpi, je viens jouer avec toi ! T'es un champion !"; else if (good && PET.run % 10 === 0) S.say = S.ev.gear10 ? `Bravo ! ${PET.run} d'affilée, et regarde ce que j'ai gagné !` : `Bravo ! ${PET.run} d'affilée !`; else if (good && PET.run % 5 === 0) S.say = "Bravo !"; else if (!good && PET.bad > 7) S.say = COURAGE[PET.bad % COURAGE.length];
@@ -1250,6 +1256,9 @@ function render() {
     else if (p0 === "corps") { title = "Mon personnage"; html = viewCorps(); }
     else if (p0 === "menagerie") { title = "Ma ménagerie"; html = viewMenagerie(); }
     else if (p0 === "garderie") { title = "La garderie"; html = viewGarderie(); }
+    else if (p0 === "espace") { title = "Révisions espacées"; html = viewEspace(); }
+    else if (p0 === "bord") { title = "Tableau de bord"; html = viewBord(); }
+    else if (p0 === "erreurs") { title = "Fiche d'erreurs"; html = viewErreurs(); }
     else if (p0 === "reglages") { title = "Réglages"; html = viewSettings(); }
     else { tab = p0 = "g"; html = viewTab("g"); }
   } catch (e) { console.error(e); html = `<div class="card">Erreur : ${esc(e.message)} <a href="#/g">Accueil</a></div>`; }
@@ -1413,14 +1422,14 @@ const ACT = {
   flagQuiz: () => startSession(null, "todo", Object.keys(FLAGS).filter(id => BY_ID[id]), "Questions signalées"),
   copyFlags: async () => { const txt = Object.keys(FLAGS).map(id => BY_ID[id]).filter(Boolean).map(q => q.m ? `- [${q.id}] Maths, chapitre ${MIT[q.e].ch} · ${mTitle(MIT[q.e])} · ${MQT[q.qt]}` : `- [${q.id}] Entraînement ${q.e}${q.sub.l ? " " + q.sub.l + ")" : ""} · ${ENT[q.e].t}`).join("\n"); try { await navigator.clipboard.writeText(txt); MSG = "Liste copiée : tu peux la coller dans un message."; } catch { MSG = "Copie impossible sur ce navigateur."; } render(); },
   export: () => {
-    const data = { app: "jadmaths", version: 1, exportedAt: new Date().toISOString(), progress: PROG, flags: FLAGS, body: BODY, pet: PET, daily: DAILY, tableaux: TAB, garderobe: WARD, settings: SET };
+    const data = { app: "jadmaths", version: 1, exportedAt: new Date().toISOString(), progress: PROG, flags: FLAGS, body: BODY, pet: PET, daily: DAILY, tableaux: TAB, garderobe: WARD, settings: SET, srs: SRS, jours: DAYS };
     const nm = `jadore-maths-chimie-progression-${todayKey()}.json`, txt = JSON.stringify(data);
     if (IOS) try { const f = new File([txt], nm, { type: "application/json" }); if (navigator.canShare && navigator.canShare({ files: [f] })) { navigator.share({ files: [f] }).then(() => { MSG = "Progression exportée."; render(); }).catch(() => {}); return; } } catch {}
     const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([txt], { type: "application/json" })); a.download = nm;
     document.body.appendChild(a); a.click(); a.remove(); MSG = "Fichier enregistré dans tes Téléchargements."; render();
   },
   import: () => document.getElementById("importFile").click(),
-  reset: () => { if (!confirm("Effacer toute ta progression (questions réussies et ratées) et tes accessoires ? C'est définitif (sauf si tu as un export). Tes animaux et tes enfants sont gardés.")) return; PROG = {}; save(K_PROG, PROG); markSeen(); BODY.got = []; BODY.eq = {}; save(K_BODY, BODY); PET.gear.lv = 1; PET.kibLv = 1; PET.run = PET.bad = 0; WARD.spent = 0; save(K_WARD, WARD); save(K_PET, PET); SESSION = null; saveSession(); MSG = "Progression effacée."; render(); }
+  reset: () => { if (!confirm("Effacer toute ta progression (questions réussies et ratées) et tes accessoires ? C'est définitif (sauf si tu as un export). Tes animaux et tes enfants sont gardés.")) return; PROG = {}; save(K_PROG, PROG); SRS = {}; save(K_SRS, SRS); markSeen(); BODY.got = []; BODY.eq = {}; save(K_BODY, BODY); PET.gear.lv = 1; PET.kibLv = 1; PET.run = PET.bad = 0; WARD.spent = 0; save(K_WARD, WARD); save(K_PET, PET); SESSION = null; saveSession(); MSG = "Progression effacée."; render(); }
 };
 document.addEventListener("click", e => {
   const bk = e.target.closest(".blk"); if (bk && !e.target.closest("button,a")) { const z = document.createElement("div"); z.id = "zoom"; z.className = "zblk"; z.innerHTML = `<div class="zin">${bk.outerHTML}</div><p class="zsrc">📑 Image de ton cours, agrandie · fais-la glisser · touche pour fermer</p>`; z.onclick = () => z.remove(); document.body.appendChild(z); return; }
@@ -1443,7 +1452,7 @@ document.addEventListener("change", async e => {
     if (!data || data.app !== "jadmaths" || !data.progress || typeof data.progress !== "object") throw new Error("ce n'est pas un export de « J'adore les maths et la chimie »");
     if (!confirm("Remplacer ta progression actuelle par celle de ce fichier ?")) return;
     save(K_PROG, data.progress); save(K_FLAG, data.flags || {});
-    if (data.body) save(K_BODY, data.body); if (data.pet) save(K_PET, data.pet); if (data.daily) save(K_DAILY, data.daily); if (data.tableaux) save(K_TAB, data.tableaux); if (data.garderobe) save(K_WARD, data.garderobe); if (data.settings) save(K_SET, data.settings);
+    if (data.body) save(K_BODY, data.body); if (data.pet) save(K_PET, data.pet); if (data.daily) save(K_DAILY, data.daily); if (data.tableaux) save(K_TAB, data.tableaux); if (data.garderobe) save(K_WARD, data.garderobe); if (data.srs) save(K_SRS, data.srs); if (data.jours) save(K_DAYS, data.jours); if (data.settings) save(K_SET, data.settings);
     save(K_SESS, null); save(K_SEEN, null); location.reload(); return;
   } catch (err) { MSG = "Import impossible : " + err.message; }
   render();
@@ -1456,6 +1465,138 @@ document.addEventListener("keydown", e => {
   if (i >= 0 && SESSION.answered == null && SESSION.opts && i < SESSION.opts.length) answer(i);
   else if ((e.key === "Enter" || e.key === " ") && SESSION.answered != null && e.target.tagName !== "BUTTON" && e.target.tagName !== "A") { e.preventDefault(); ACT.next(); }
 });
+
+// ======================== Révisions espacées, tableau de bord, fiche d'erreurs ========================
+const K_SRS = "jadmaths-srs-v1", K_DAYS = "jadmaths-jours-v1";
+let SRS = load(K_SRS, {}), DAYS = load(K_DAYS, {});
+const DAYMS = 864e5, SRS_D = [0, 1, 3, 7, 14, 30, 60, 120]; // jours d'attente selon la boîte : plus une question est réussie, plus elle revient rarement
+const SRS_NAME = ["à retravailler", "toute fraîche", "en route", "bien partie", "solide", "très solide", "ancrée", "ancrée pour de bon"];
+const dayKeyOf = t => { const d = new Date(t); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
+// état « répétition espacée » d'une question ; une question déjà faite avant cette version reçoit un état estimé
+const srsOf = id => { const s = SRS[id]; if (s) return s; const p = PROG[id]; if (!p || !p.n) return null; const b = p.r ? (p.n === p.ok ? 3 : 2) : 0; return { b, d: (p.t || Date.now()) + SRS_D[b] * DAYMS }; };
+function srsNote(id, good) {
+  const s0 = srsOf(id) || { b: 0 }, now = Date.now(), wasDue = !!(srsOf(id) && s0.d <= now); let b;
+  if (!good) b = 0; else if (s0.d && s0.d > now + DAYMS / 2 && SRS[id]) b = s0.b; // réussie en avance : on ne monte pas de boîte
+  else b = Math.min(SRS_D.length - 1, (s0.b || 0) + 1);
+  SRS[id] = { b, d: good ? now + SRS_D[b] * DAYMS - 36e5 : now + 36e5 }; save(K_SRS, SRS);
+  const k = todayKey(), D = DAYS[k] ||= { n: 0, ok: 0 }; D.n++; if (good) D.ok++; save(K_DAYS, DAYS);
+  try { srsReward(wasDue ? s0.b : null); } catch (e) { console.error(e); }
+}
+const SRS_CAT = () => SET.srsCat || "g";
+const catOk = (q, c) => c === "g" || q.c === c;
+function srsDue(c = SRS_CAT(), until = Date.now()) { const out = []; for (const q of QS) { if (!catOk(q, c)) continue; const s = srsOf(q.id); if (s && s.d <= until) out.push([q, s]); } return out.sort((a, b) => a[1].b - b[1].b || a[1].d - b[1].d); }
+function viewEspace() {
+  const c = SRS_CAT(), now = Date.now(), due = srsDue(c, now), ko = due.filter(x => x[1].b === 0).length, ok = due.length - ko, n = Math.min(due.length, SET.srsN || 20);
+  const cats = [["g", "Tout"], ["physique", "Physique"], ["chimie", "Chimie"], ["maths", "Maths"]];
+  const L = QS.filter(q => catOk(q, c)).map(q => srsOf(q.id)).filter(Boolean), boxes = SRS_D.map((_, b) => L.filter(s => s.b === b).length);
+  const end0 = new Date(); end0.setHours(23, 59, 59, 999);
+  const fut = Array.from({ length: 7 }, (_, i) => { const a = end0.getTime() + i * DAYMS, z = a + DAYMS; return [i, L.filter(s => s.d > a && s.d <= z).length]; }), fmax = Math.max(1, ...fut.map(x => x[1]));
+  const dn = ["dim.", "lun.", "mar.", "mer.", "jeu.", "ven.", "sam."];
+  return `<p><a href="#/g">← Accueil</a></p>
+  <section class="card"><h2>🔁 Révisions espacées</h2>
+    <p class="small">Chaque question que tu as déjà faite revient au bon moment : vite si tu t'es trompée, puis de plus en plus rarement à chaque fois que tu la réussis (1 jour, 3 jours, 1 semaine, 2 semaines, 1 mois…). Quelques minutes par jour suffisent.</p>
+    <div class="chips">${cats.map(([k, l]) => `<button data-act="srsCat" data-k="${k}" class="${c === k ? "on" : ""}">${l}</button>`).join("")}</div>
+    ${due.length ? `<p class="big" style="margin-top:12px">Aujourd'hui : ${plural(due.length, "question")} à revoir</p>
+      <p class="small">${ko ? `${ko} à retravailler (tu t'étais trompée)` : ""}${ko && ok ? " · " : ""}${ok ? `${ok} à consolider (déjà réussies)` : ""}</p>
+      <div class="chips">${[10, 20, 40].map(k => `<button data-act="srsN" data-k="${k}" class="${(SET.srsN || 20) === k ? "on" : ""}">${k} par série</button>`).join("")}</div>
+      <div class="actions"><button class="primary big grow" data-act="srsGo">Commencer (${n})</button></div>`
+    : `<p class="big" style="margin-top:12px">${L.length ? "Rien à revoir pour l'instant 🎉" : "Fais d'abord quelques questions : elles reviendront ici au bon moment."}</p>`}
+  </section>${srsGiftCard()}
+  ${L.length ? `<section class="card"><h3>Les 7 prochains jours</h3><div class="srsbars">${fut.map(([i, v]) => `<div class="sb"><span class="small">${v || ""}</span><i style="height:${Math.round(v / fmax * 70) + 2}px"></i><span class="small">${i === 0 ? "demain" : dn[new Date(end0.getTime() + (i + 1) * DAYMS - 1).getDay()]}</span></div>`).join("")}</div></section>
+  <section class="card"><h3>Où en est ta mémoire</h3><div class="list">${boxes.map((v, b) => v ? `<div class="srsrow"><span>${["🌱", "🌿", "🌿", "🌳", "🌳", "⭐", "⭐", "🏆"][b]} ${cap(SRS_NAME[b])} <span class="small">${b ? `revient après ${SRS_D[b] >= 30 ? Math.round(SRS_D[b] / 30) + " mois" : plural(SRS_D[b], "jour")}` : "revient dans la journée"}</span></span><b>${v}</b></div>` : "").join("")}</div></section>` : ""}`;
+}
+// ---------- Tableau de bord ----------
+function dayCounts(n) { const out = [], fromProg = {}; for (const id in PROG) { const t = PROG[id].t; if (t) { const k = dayKeyOf(t); fromProg[k] = (fromProg[k] || 0) + 1; } }
+  for (let i = n - 1; i >= 0; i--) { const t = Date.now() - i * DAYMS, k = dayKeyOf(t), D = DAYS[k]; out.push({ k, t, n: D ? D.n : fromProg[k] || 0, ok: D ? D.ok : null }); } return out; }
+function viewBord() {
+  const cats = [["physique", "Physique"], ["chimie", "Chimie"], ["maths", "Maths"]], days = dayCounts(14), mx = Math.max(1, ...days.map(d => d.n));
+  let streak = 0; for (let i = days.length - 1; i >= 0; i--) { if (days[i].n) streak++; else if (i < days.length - 1) break; }
+  const today = days[days.length - 1], due = srsDue("g").length, dn = ["D", "L", "M", "M", "J", "V", "S"];
+  const fs = Object.values(FICHE).map(f => { const L = ficheQs(f.n), s = stats(L); return { f, s }; }).filter(x => x.s.total);
+  const weak = fs.filter(x => x.s.ko).sort((a, b) => b.s.ko / Math.max(1, b.s.done) - a.s.ko / Math.max(1, a.s.done) || b.s.ko - a.s.ko).slice(0, 6);
+  const full = fs.filter(x => x.s.ok === x.s.total).length, started = fs.filter(x => x.s.done).length;
+  const fLink = f => f.maths ? `#/ch/${f.ch}` : `#/fiche/${f.n}`, fName = f => f.maths ? `Maths · ch. ${f.ch} · ${f.t}` : `Fiche ${f.n} · ${f.t}`;
+  return `<p><a href="#/g">← Accueil</a></p>
+  <section class="card"><h2>📊 Tableau de bord</h2>
+    <div class="kpis"><div><b>${today.n}</b><span class="small">questions aujourd'hui${today.ok != null && today.n ? ` (${Math.round(today.ok / today.n * 100)} % justes)` : ""}</span></div><div><b>${streak}</b><span class="small">${streak > 1 ? "jours d'affilée" : "jour d'affilée"}</span></div><div><b>${full}</b><span class="small">fiches ou chapitres finis (sur ${fs.length})</span></div><div><b>${due}</b><span class="small"><a href="#/espace">à revoir aujourd'hui</a></span></div></div>
+    <h3 class="th">Les 14 derniers jours</h3><div class="srsbars">${days.map(d => `<div class="sb"><span class="small">${d.n || ""}</span><i style="height:${Math.round(d.n / mx * 70) + 2}px"></i><span class="small">${dn[new Date(d.t).getDay()]}</span></div>`).join("")}</div></section>
+  <section class="card"><h3>Par matière</h3>${cats.map(([k, l]) => { const s = stats(QS.filter(q => q.c === k)); return `<p style="margin:10px 0 4px"><b>${l}</b> <span class="small">${s.done} / ${s.total} faites · ${s.done ? Math.round(s.ok / s.done * 100) : 0} % réussies</span></p>${progressBlock(s)}`; }).join("")}
+    <p class="small">${started} fiches ou chapitres commencés.</p></section>
+  ${weak.length ? `<section class="card"><h3>À retravailler en priorité</h3><div class="list">${weak.map(({ f, s }) => `<a href="${fLink(f)}"><span>${esc(fName(f))}</span><span class="small">${s.ko} erreur${s.ko > 1 ? "s" : ""} sur ${s.done} faites</span></a>`).join("")}</div>
+    <div class="actions"><a class="btn" href="#/erreurs">📕 Ma fiche d'erreurs</a></div></section>` : ""}`;
+}
+// ---------- Fiche d'erreurs ----------
+const qLabel = q => q.m ? `${mTitle(MIT[q.e])} · ${MQT[q.qt]}` : `Entraînement ${q.e}${q.sub.l ? " " + q.sub.l + ")" : ""} · ${ENT[q.e].t}`;
+const qHref = q => q.m ? `#/mi/${q.e}` : `#/ent/${q.e}`;
+const errList = () => { const c = SET.errCat || "g", all = SET.errAll; return QS.filter(q => catOk(q, c) && (status(q) === "ko" || all && koTimes(q) > 0)); };
+function viewErreurs() {
+  const c = SET.errCat || "g", L = errList(), G = new Map();
+  for (const q of L) { const k = q.f; if (!G.has(k)) G.set(k, []); G.get(k).push(q); }
+  const fName = n => { const f = FICHE[n]; return f.maths ? `Maths · chapitre ${f.ch} · ${f.t}` : `Fiche ${n} · ${f.t}`; };
+  const cats = [["g", "Tout"], ["physique", "Physique"], ["chimie", "Chimie"], ["maths", "Maths"]];
+  const ago = t => { if (!t) return ""; const d = Math.floor((Date.now() - t) / DAYMS); return d <= 0 ? "aujourd'hui" : d === 1 ? "hier" : `il y a ${d} jours`; };
+  return `<p><a href="#/g">← Accueil</a></p>
+  <section class="card"><h2>📕 Ma fiche d'erreurs</h2>
+    <p class="small">Toutes les questions où tu t'es trompée la dernière fois, rangées par fiche. Touche une ligne pour revoir le cours et le corrigé, ou interroge-toi sur un groupe. Dès que tu réussis une question, elle quitte la fiche.</p>
+    <div class="chips">${cats.map(([k, l]) => `<button data-act="errCat" data-k="${k}" class="${c === k ? "on" : ""}">${l}</button>`).join("")}<button data-act="errAll" class="${SET.errAll ? "on" : ""}">+ déjà ratées puis réussies</button></div>
+    <p class="big" style="margin-top:10px">${L.length ? plural(L.length, "question") : "Aucune erreur ici 🎉"}</p>
+    ${L.length ? `<div class="actions"><button class="primary" data-act="errGo">M'interroger sur toute la fiche</button><button data-act="errCopy">Copier la liste</button></div>` : ""}</section>
+  ${[...G.entries()].sort((a, b) => a[0] - b[0]).map(([n, Q]) => `<section class="card"><h3>${esc(fName(n))} <span class="small">${Q.length}</span></h3>
+    <div class="list">${Q.map(q => { const p = PROG[q.id] || {}; return `<a href="${qHref(q)}"><span>${esc(qLabel(q))}</span><span class="small">${status(q) === "ko" ? "❌" : "✅"} ratée ${koTimes(q)} fois · ${ago(p.t)}</span></a><details class="corr errd" data-id="${q.id}"><summary>La bonne réponse${q.m ? "" : " et le corrigé"}</summary><div></div></details>`; }).join("")}</div>
+    <div class="actions"><button data-act="errGo" data-f="${n}">M'interroger sur ces ${Q.length}</button></div></section>`).join("")}`;
+}
+const errBody = q => { if (q.m) { const o = MIT[q.e]; return `${q.qt === "h" ? `<ul class="hyps">${q.m.g.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}${mFig(o)}`; } return `<div class="ansbox"><b>Réponse du cahier</b>${ansHtml(q.sub)}</div><details class="corr"><summary>Corrigé détaillé</summary>${corrHtml(q.sub)}</details>`; };
+document.addEventListener("toggle", e => { const d = e.target; if (!d.classList || !d.classList.contains("errd") || !d.open || d.dataset.done) return; const q = BY_ID[d.dataset.id]; if (!q) return; d.dataset.done = 1; d.lastElementChild.innerHTML = pkHtml(errBody(q)); hydratePk(d); }, true);
+// ---------- Les trois entrées, discrètes, sur l'accueil ----------
+const revTools = () => `<div class="revtools"><a href="#/espace">🔁 <span>Révisions espacées</span></a><a href="#/bord">📊 <span>Tableau de bord</span></a><a href="#/erreurs">📕 <span>Fiche d'erreurs</span></a></div>`;
+Object.assign(ACT, {
+  srsCat: el => { SET.srsCat = el.dataset.k; save(K_SET, SET); render(); },
+  srsN: el => { SET.srsN = Number(el.dataset.k); save(K_SET, SET); render(); },
+  srsGo: () => { const N = SET.srsN || 20, L = []; for (const [q] of srsDue()) { if (L.length && chainQs([...L, q].map(id => typeof id === "string" ? BY_ID[id] : id)).length > N) continue; L.push(q.id); if (L.length >= N) break; } if (!L.length) return toast("Rien à revoir pour l'instant."); startSession(SRS_CAT(), "ko", shuffle(L), "Révisions espacées"); },
+  errCat: el => { SET.errCat = el.dataset.k; save(K_SET, SET); render(); },
+  errAll: () => { SET.errAll = !SET.errAll; save(K_SET, SET); render(); },
+  errGo: el => { const f = el.dataset.f, L = errList().filter(q => !f || q.f === Number(f)).map(q => q.id); if (!L.length) return; startSession(SET.errCat || "g", "ko", L, "Fiche d'erreurs"); },
+  errCopy: async () => { const txt = errList().map(q => `- ${q.m ? "Maths, chapitre " + MIT[q.e].ch : "Fiche " + q.f} · ${qLabel(q)} (ratée ${koTimes(q)} fois)`).join("\n"); try { await navigator.clipboard.writeText(txt); toast("Liste copiée.", "ok"); } catch { toast("Copie impossible sur cet appareil."); } }
+});
+(() => { const st = document.createElement("style"); st.textContent = `.revtools{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 14px}.revtools a{display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center;padding:10px 6px;border-radius:16px;background:var(--card);border:1px solid var(--line);box-shadow:var(--shadow);color:var(--ink);text-decoration:none;font-size:1.3rem}.revtools a span{font-size:.82rem;font-weight:800}
+.srsbars{display:flex;align-items:flex-end;gap:6px;height:110px;margin-top:8px}.srsbars .sb{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:2px;height:100%}.srsbars i{display:block;width:100%;max-width:34px;border-radius:6px 6px 2px 2px;background:var(--accent)}
+.srsrow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 2px;border-bottom:1px solid var(--line)}.srsrow:last-child{border:0}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:10px 0}.kpis>div{display:flex;flex-direction:column;align-items:center;text-align:center;padding:12px 6px;border-radius:16px;background:var(--accent-soft)}.kpis b{font-size:1.6rem}
+.otxt.hl{display:block;text-align:left;font-weight:700;line-height:1.35}.hyps{margin:6px 0 0;padding-left:20px;text-align:left}.hyps li{margin:3px 0}`; document.head.appendChild(st); })();
+// ---------- Récompenses : quand toutes les révisions du jour d'une même boîte sont faites ----------
+const K_SRSDAY = "jadmaths-srs-jour-v1"; let SRSDAY = load(K_SRSDAY, {});
+const SRS_GIFT = [
+  { t: "10 croquettes", e: "🦴" },
+  { t: "chaque animal de ta ménagerie mange une croquette", e: "🐾" },
+  { t: "chaque enfant de ta garderie mange une croquette", e: "🧒" },
+  { t: "un vêtement pour ta garde-robe", e: "👗" },
+  { t: "2 bonbons", e: "🍬" },
+  { t: "un jeu pour ta garderie", e: "🎠" },
+  { t: "150 XP à dépenser", e: "💎" },
+  { t: "300 XP à dépenser", e: "💎" }
+];
+const srsBoxLabel = b => b ? `J+${SRS_D[b]}` : "À retravailler";
+function feedFree(ids) { let n = 0, babies = 0; for (const id of ids) { if (!ANIMAL_BY_ID[id]) continue; const c = petCare(id); c.fedDays = (c.fedDays || 0) + 1; c.happiness = Math.min(100, (c.happiness || 0) + 10); n++; if (!isHuman(id) && c.fedDays % FEED_FOR_BABY === 0 && (c.babies || 0) < MAX_BABIES) { c.babies = (c.babies || 0) + 1; babies++; } } save(K_PET, PET); return { n, babies }; }
+function srsGive(b) {
+  if (b === 0) { DAILY.kibbles = (DAILY.kibbles || 0) + 10; save(K_DAILY, DAILY); return "🦴 10 croquettes pour toi !"; }
+  if (b === 1) { const r = feedFree(ownedIds()); return r.n ? `🐾 Tes ${plural(r.n, "animal", "animaux")} ont tous mangé une croquette !${r.babies ? ` Et ${plural(r.babies, "bébé est né", "bébés sont nés")} !` : ""}` : "🐾 Tes futurs animaux mangeront une croquette (tu n'en as pas encore)."; }
+  if (b === 2) { const r = feedFree(PET.kids || []); return r.n ? `🧒 Tes ${plural(r.n, "enfant")} ont tous mangé une croquette !` : "🧒 Tes futurs enfants mangeront une croquette (tu n'en as pas encore)."; }
+  if (b === 3) { const lv = level(xp()), L = Object.values(SHOP.byId).filter(i => i && !WARD.got.includes(i.id) && (i.lvl || 0) <= lv).sort((a, c) => (a.price || 0) - (c.price || 0)), i = L.length ? L[Math.floor(Math.random() * Math.min(L.length, 30))] : null; if (!i) { PET.candy = (PET.candy || 0) + 2; save(K_PET, PET); return "🍬 2 bonbons pour toi (ta garde-robe est déjà complète) !"; } WARD.got.push(i.id); save(K_WARD, WARD); return `👗 Nouveau vêtement dans ta garde-robe : ${i.name} !`; }
+  if (b === 4) { PET.candy = (PET.candy || 0) + 2; save(K_PET, PET); return "🍬 2 bonbons pour toi !"; }
+  if (b === 5) { const L = PARC.list.filter(x => !x.hide && x.c !== "arbres" && x.c !== "deco" && !GS.back[x.id]), x = L[Math.floor(Math.random() * L.length)]; if (!x) return ""; PET.park.bag[x.id] = bagN(x.id) + 1; parkSave(); return `🎠 Nouveau jeu pour ta garderie : ${x.n} ! Il t'attend dans ton sac.`; }
+  WARD.spent = (WARD.spent || 0) - (b === 6 ? 150 : 300); save(K_WARD, WARD); return `💎 ${b === 6 ? 150 : 300} XP à dépenser en plus !`;
+}
+function srsDay() { const k = todayKey(); if (SRSDAY.k !== k) SRSDAY = { k, had: {}, got: {} }; const now = Date.now(), cnt = SRS_D.map(() => 0);
+  for (const q of QS) { const s = srsOf(q.id); if (s && s.d <= now) cnt[s.b]++; }
+  cnt.forEach((n, b) => { SRSDAY.had[b] = Math.max(SRSDAY.had[b] || 0, n + (SRSDAY.done?.[b] || 0)); }); SRSDAY.left = cnt; save(K_SRSDAY, SRSDAY); return SRSDAY; }
+function srsReward(b0) { // b0 : la boîte d'où vient la question qu'on vient de revoir
+  if (b0 != null) { SRSDAY = srsDay(); (SRSDAY.done ||= {})[b0] = (SRSDAY.done[b0] || 0) + 1; }
+  const D = srsDay(), msgs = [];
+  D.left.forEach((n, b) => { if (!n && (D.had[b] || 0) > 0 && !D.got[b]) { D.got[b] = Date.now(); const m = srsGive(b); if (m) msgs.push(`🎁 Révisions ${srsBoxLabel(b)} terminées ! ${m}`); } });
+  save(K_SRSDAY, D); if (msgs.length) setTimeout(() => msgs.forEach((m, i) => setTimeout(() => toast(esc(m), "ok"), i * 3200)), 1200);
+}
+const srsGiftCard = () => { const D = srsDay(); return `<section class="card"><h3>🎁 Les récompenses du jour</h3><p class="small">Finis toutes les révisions d'une même étape aujourd'hui pour gagner sa récompense.</p><div class="list">${SRS_D.map((_, b) => { const had = D.had[b] || 0, left = D.left[b] || 0, got = D.got[b]; return `<div class="srsrow"><span><b>${srsBoxLabel(b)}</b> <span class="small">${SRS_GIFT[b].e} ${SRS_GIFT[b].t}</span></span><span class="small" style="white-space:nowrap">${got ? "✅ gagné" : had ? `${had - left} / ${had}` : "rien aujourd'hui"}</span></div>`; }).join("")}</div></section>`; };
+
 // reprise de la série laissée en cours, même après fermeture de l'application
 { const s = load(K_SESS, null); if (s && Array.isArray(s.ids) && s.ids.every(id => BY_ID[id]) && s.pos < s.ids.length) SESSION = s; }
 window.addEventListener("hashchange", render);
