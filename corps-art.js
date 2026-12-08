@@ -303,62 +303,92 @@
   }
 
 
-  // ---------- Coiffures de garçon (toutes construites pareil : volume derrière la tête + mèches devant) ----------
-  // volume derrière la tête : donne une silhouette ronde au-dessus et autour des oreilles
-  const MASS = (k = 0, low = 106) => `M${141 - k},100 C${128 - k},${42 - k} ${160 - k / 2},${6 - k} 200,${6 - k} C${240 + k / 2},${6 - k} ${272 + k},${42 - k} ${259 + k},100 C${258 + k},${low - 2} ${252},${low} 246,${low} L154,${low} C148,${low} ${142 - k},${low - 2} ${141 - k},100Z`;
-  const mass = (c, k, low) => HV(MASS(k, low), c);
-  // calotte de devant, dont le bord est une suite de mèches (points donnés de droite à gauche)
-  const front = (c, edge, top = 8, x0 = 144, x1 = 256) => {
-    let d = `M${x0},98 C${x0 - 10},${top + 34} ${162},${top} 200,${top} C${238},${top} ${x1 + 10},${top + 34} ${x1},98`;
-    for (let i = 0; i < edge.length; i++) { const [x, y] = edge[i], [px, py] = i ? edge[i - 1] : [x1, 98]; d += ` Q${(px + x) / 2 + (y > py ? 3 : -3)},${Math.min(py, y) + Math.abs(py - y) * .25} ${x},${y}`; }
-    return HV(d + ` L${x0},98Z`, c);
+  // ---------- Coiffures de garçon, style « avatar » : une calotte lisse qui épouse le crâne, une ligne d'implantation douce, peu de mèches ----------
+  // silhouette extérieure (de la patte gauche à la patte droite, par le dessus). t = hauteur du dessus, w = largeur en plus sur les côtés
+  const OUT = (t = 8, w = 0, low = 104) => `M${150},${low} C${143 - w},${low - 10} ${138 - w},84 ${138 - w},68 C${138 - w},34 ${164},${t} 200,${t} C236,${t} ${262 + w},34 ${262 + w},68 C${262 + w},84 ${257 + w},${low - 10} 250,${low}`;
+  // lignes d'implantation (de la patte droite à la patte gauche)
+  const HLN = {
+    net: "C251,90 251,78 247,68 C238,56 220,52 200,53 C180,52 162,56 153,68 C149,78 149,90 150,104Z",
+    haut: "C251,88 252,74 246,62 C236,48 218,44 200,46 C182,44 164,48 154,62 C148,74 149,88 150,104Z",
+    raieG: "C251,90 251,76 246,66 C236,54 214,50 196,54 C182,58 168,62 160,62 C162,66 158,70 154,74 C149,82 149,92 150,104Z",
+    balaye: "C251,90 252,76 247,66 C238,56 222,54 206,58 C190,62 174,70 160,82 C162,74 160,70 154,72 C149,80 149,92 150,104Z",
+    rideau: "C251,92 252,82 246,76 C238,70 222,64 210,56 C206,52 203,48 200,46 C197,48 194,52 190,56 C178,64 162,70 154,76 C148,82 149,92 150,104Z",
+    frange: "C251,90 252,80 248,74 C236,70 218,68 200,69 C182,68 164,70 152,74 C148,80 149,90 150,104Z",
+    franget: "C251,90 252,80 248,74 L240,72 L236,77 L228,70 L220,76 L211,70 L203,76 L194,70 L186,76 L177,70 L169,76 L160,71 L152,74 C148,80 149,90 150,104Z",
+    meche: "C251,88 252,74 246,64 C236,54 220,52 206,56 C196,62 186,74 172,86 C166,90 160,92 156,92 C158,86 156,80 152,78 C149,84 149,94 150,104Z",
+    pointe: "C251,90 251,78 247,68 C238,58 222,56 210,58 C205,62 202,68 200,72 C198,68 195,62 190,58 C178,56 162,58 153,68 C149,78 149,90 150,104Z"
   };
-  const strands = (c, edge, from = [200, 14]) => HL(edge.filter((p, i) => i % 2 === 0).map(([x, y]) => `M${from[0] + (x - 200) * .2},${from[1]} Q${(from[0] + x) / 2 + (x - 200) * .15},${(from[1] + y) / 2 - 6} ${x},${y - 6}`).join(" "), c);
-  const shine = (c, d = "M166,34 Q194,16 228,26") => HH(d, c);
-  const temple = (c, len = 100, w = 6) => H2(HV(`M148,74 C142,88 143,${len - 10} 146,${len} L${146 + w},${len - 6} C${150 + w},${len - 20} ${150 + w},88 ${156 + w},76Z`, c));
-  const fadeS = c => H2(`<path d="M145,96 C141,76 145,58 154,46 L162,84 Q152,88 145,96Z" fill="${c.c}" opacity=".5"/>`);
-  const curls = (c, L) => L.map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" ${c.s}/>`).join("") + L.map(([x, y, r]) => `<path d="M${x - r * .5},${y} a${r * .5},${r * .45} 0 1 1 ${r * .55},${r * .4}" ${c.l}/>`).join("");
-  const BACKM = c => HV("M138,98 C126,36 162,4 200,4 C238,4 274,36 262,98 C260,120 252,136 240,144 Q200,154 160,144 C148,136 140,120 138,98Z", c) + HL("M168,22 C158,70 160,110 166,142 M200,8 V150 M232,22 C242,70 240,110 234,142", c) + shine(c, "M152,60 Q176,30 206,28");
-  const E = {
-    court: [[252, 80], [244, 88], [238, 66], [226, 78], [216, 60], [204, 74], [192, 58], [180, 72], [170, 62], [160, 78], [152, 72], [148, 88]],
-    raie: [[254, 84], [246, 90], [242, 70], [230, 74], [222, 58], [208, 64], [196, 52], [182, 56], [172, 52], [162, 64], [152, 76], [148, 90]],
-    rideau: [[254, 92], [248, 100], [244, 80], [236, 88], [230, 66], [220, 76], [212, 58], [206, 66], [200, 48], [194, 66], [188, 58], [180, 76], [170, 66], [164, 88], [156, 80], [152, 100], [146, 92]],
-    anime: [[254, 88], [250, 102], [242, 76], [234, 104], [228, 70], [218, 102], [210, 66], [200, 100], [192, 66], [182, 98], [174, 70], [166, 96], [158, 76], [152, 98], [146, 86]],
-    degrade: [[250, 70], [244, 78], [238, 60], [230, 72], [222, 54], [212, 68], [202, 52], [192, 66], [182, 54], [172, 70], [164, 60], [156, 76], [150, 70]],
-    frange: [[254, 80], [248, 84], [240, 76], [230, 82], [220, 74], [210, 82], [200, 74], [190, 82], [180, 74], [170, 82], [160, 76], [150, 84], [146, 80]],
-    arriere: [[252, 66], [244, 54], [232, 46], [216, 42], [200, 40], [184, 42], [168, 46], [156, 54], [148, 66]],
-    meche: [[254, 80], [250, 92], [244, 70], [236, 84], [226, 62], [214, 80], [206, 64], [192, 88], [182, 74], [172, 98], [164, 86], [156, 104], [150, 90]],
-    ondule: [[254, 96], [248, 86], [240, 92], [234, 72], [222, 80], [214, 62], [202, 72], [194, 58], [184, 70], [172, 64], [164, 80], [154, 76], [148, 96]]
+  const cap = (c, hl, t = 8, w = 0, low = 104) => HV(OUT(t, w, low) + " " + HLN[hl], c);
+  const lines = (c, d) => HL(d, c), gloss = (c, d = "M164,30 Q188,14 216,16") => HH(d, c);
+  // côtés rasés plus clairs (dégradé)
+  const fade = c => H2(`<path d="M150,104 C143,94 139,82 140,68 C141,56 146,48 152,44 L156,72 C152,78 150,90 150,104Z" fill="${lt(c.c, .25)}" opacity=".55"/>`);
+  // contour bosselé (boucles) le long d'une ellipse, de l'angle a0 à a1 (degrés, 180 = gauche, 270 = dessus)
+  const bumpy = (cx, cy, rx, ry, a0, a1, n, r) => { let d = ""; for (let i = 0; i <= n; i++) { const a = (a0 + (a1 - a0) * i / n) * Math.PI / 180, x = (cx + rx * Math.cos(a)).toFixed(1), y = (cy + ry * Math.sin(a)).toFixed(1); d += i ? ` A${r},${r} 0 0 1 ${x},${y}` : `M${x},${y}`; } return d; };
+  const coils = (c, L, r = 5) => HL(L.map(([x, y]) => `M${x - r},${y} a${r},${r * .9} 0 1 1 ${r * 1.2},${r * .7}`).join(" "), c);
+  const ST = {
+    court: { n: "Coupe courte", fr: c => cap(c, "net", 10) + lines(c, "M176,54 C180,38 190,24 204,18 M212,54 C214,40 222,28 234,24 M192,52 C196,40 200,30 208,22") + gloss(c) },
+    raie: { n: "Raie sur le côté", fr: c => cap(c, "raieG", 8, 2) + lines(c, "M166,58 C168,40 176,24 186,16 M196,52 C206,38 224,30 246,36 M210,50 C222,42 240,42 252,52") + gloss(c, "M190,22 Q220,10 246,26") },
+    rideau: { n: "Raie au milieu", fr: c => cap(c, "rideau", 6, 3, 108) + lines(c, "M200,46 C196,30 198,16 200,10 M190,56 C176,44 164,40 152,46 M210,56 C224,44 236,40 248,46 M182,62 C170,56 160,58 152,64 M218,62 C230,56 240,58 248,64") + gloss(c, "M160,30 Q178,14 196,14") },
+    houppe: { n: "Houppe", fr: c => cap(c, "haut", -6, 0) + HV("M160,52 C150,30 158,4 186,-8 C214,-18 246,-8 252,16 C256,32 250,46 242,54 C228,44 206,42 186,46 C174,48 166,50 160,52Z", c) + lines(c, "M172,42 C176,20 194,4 222,-2 M190,44 C196,26 214,14 240,12 M210,44 C220,32 236,26 250,28") + gloss(c, "M180,4 Q206,-10 236,-4") },
+    pompadour: { n: "Banane", fr: c => fade(c) + cap(c, "haut", 4, -2) + HV("M154,58 C146,36 156,8 184,-4 C212,-14 246,-4 252,20 C256,36 250,50 246,58 C232,48 214,44 200,44 C182,44 166,50 154,58Z", c) + lines(c, "M166,50 C166,26 182,8 206,2 M184,46 C190,26 208,14 232,12 M206,44 C216,32 232,26 248,30") + gloss(c, "M174,10 Q204,-8 236,0") },
+    degrade: { n: "Crop texturé", fr: c => fade(c) + cap(c, "franget", 12, -3) + lines(c, "M176,66 C178,48 184,32 196,22 M200,68 C202,50 206,34 214,24 M222,66 C224,50 226,38 232,30 M186,70 L190,52 M212,70 L214,54") + gloss(c, "M172,34 Q198,20 226,28") },
+    frange: { n: "Frange droite", fr: c => cap(c, "frange", 8, 0) + lines(c, "M168,70 C168,50 176,30 190,18 M188,68 C190,48 196,30 204,18 M210,68 C212,48 216,32 222,22 M230,70 C232,52 234,38 236,30") + gloss(c, "M166,36 Q196,16 230,28") },
+    meche: { n: "Mèche balayée", fr: c => cap(c, "meche", 8, 2) + lines(c, "M244,40 C232,48 218,54 204,60 M232,28 C218,36 204,44 190,54 M216,20 C204,28 190,36 174,48") + gloss(c, "M182,22 Q212,10 240,24") },
+    arriere: { n: "Plaqués en arrière", fr: c => cap(c, "haut", 8, 0) + lines(c, "M168,52 C164,36 172,20 186,12 M184,48 C182,32 188,18 200,12 M200,46 V12 M216,48 C218,32 212,18 200,12 M232,52 C236,36 228,20 214,12") + gloss(c, "M172,28 Q200,12 228,24") },
+    undercut: { n: "Undercut", fr: c => fade(c) + cap(c, "haut", 2, -4) + HV("M156,56 C150,34 164,6 200,2 C236,6 252,30 250,50 C242,60 226,66 212,62 C196,58 176,56 156,56Z", c) + lines(c, "M168,52 C176,30 196,14 224,12 M188,58 C200,38 220,26 244,30") + gloss(c, "M180,14 Q208,2 236,12") },
+    boucles: { n: "Boucles sur le dessus", fr: c => fade(c) + cap(c, "net", 14, -3) + HV(bumpy(200, 46, 56, 44, 178, 362, 11, 11) + " C250,58 238,64 224,62 C214,68 204,64 198,68 C190,64 180,68 172,62 C162,64 152,60 144,46Z", c) + coils(c, [[176, 26], [200, 18], [224, 26], [166, 46], [190, 42], [214, 42], [236, 48], [178, 58], [202, 58], [226, 60]]) },
+    afrocourt: { n: "Afro court", fr: c => HV(bumpy(200, 66, 66, 62, 158, 382, 16, 10) + " L252,102 C252,88 250,76 246,66 C236,54 218,50 200,51 C182,50 164,54 154,66 C150,76 148,88 148,102Z", c) + coils(c, [[170, 22], [196, 14], [222, 20], [158, 42], [184, 34], [210, 32], [236, 40], [150, 64], [252, 64]], 4.5) },
+    afro: { n: "Afro", f: c => HV(bumpy(200, 66, 92, 88, 130, 410, 22, 14) + " Q200,176 141,133Z", c), fr: c => HV(bumpy(200, 66, 92, 88, 160, 380, 18, 14) + " C262,96 254,76 246,64 C236,52 218,48 200,49 C182,48 164,52 154,64 C146,76 138,96 115,96Z", c) + coils(c, [[160, 0], [200, -10], [240, 0], [130, 30], [176, 22], [222, 22], [268, 30], [118, 66], [282, 66], [150, 46], [250, 46]], 6) },
+    twists: { n: "Vanilles courtes", fr: c => fade(c) + cap(c, "net", 6, -2) + [[166, 22], [182, 12], [200, 8], [218, 12], [234, 22], [174, 34], [192, 28], [210, 28], [228, 34], [164, 46], [184, 44], [204, 42], [224, 44], [240, 48]].map(([x, y]) => HV(`M${x - 5},${y + 12} C${x - 6},${y + 4} ${x - 3},${y - 4} ${x},${y - 5} C${x + 3},${y - 4} ${x + 6},${y + 4} ${x + 5},${y + 12}Z`, c)).join("") },
+    tresses: { n: "Tresses plaquées", fr: c => cap(c, "haut", 12, -6) + [164, 182, 200, 218, 236].map(x => { const bx = 200 + (x - 200) * .45, d = `M${x},${Math.abs(x - 200) > 30 ? 60 : 50} Q${(x + bx) / 2 + (x - 200) * .1},34 ${bx},16`; return `<path d="${d}" fill="none" stroke="${dk(c.c, .45)}" stroke-width="7" stroke-linecap="round" opacity=".35"/><path d="${d}" fill="none" stroke="${lt(c.c, .3)}" stroke-width="3" stroke-linecap="round" stroke-dasharray="3 4" opacity=".7"/>`; }).join("") + gloss(c, "M168,30 Q196,16 226,26") },
+    milong: { n: "Mi-longs", f: c => HV("M140,70 C134,100 134,124 142,138 L162,136 C158,120 158,104 160,90Z M260,70 C266,100 266,124 258,138 L238,136 C242,120 242,104 240,90Z", c), fr: c => cap(c, "rideau", 4, 6, 120) + H2(HV("M152,74 C144,94 144,114 148,130 L158,126 C156,110 156,94 162,80Z", c)) + lines(c, "M200,46 C196,30 198,16 200,8 M188,56 C172,46 160,46 148,56 M212,56 C228,46 240,46 252,56") + gloss(c, "M158,30 Q178,12 198,12") },
+    ondule: { n: "Ondulés", fr: c => cap(c, "balaye", 4, 4, 108) + lines(c, "M244,44 C232,40 226,50 214,48 C204,46 200,56 188,58 M236,30 C222,26 218,38 204,36 C194,34 188,44 176,46 M220,18 C210,16 204,26 192,26 C182,26 176,34 166,38") + gloss(c, "M176,20 Q206,6 236,20") },
+    spiky: { n: "Pointes texturées", fr: c => fade(c) + cap(c, "net", 14, -3) + HV("M156,60 L148,32 L166,40 L164,16 L182,30 L188,4 L200,24 L212,2 L218,28 L236,14 L236,40 L254,32 L246,60 C230,52 214,50 200,50 C186,50 170,52 156,60Z", c) + lines(c, "M182,46 L186,22 M200,46 L206,14 M218,46 L226,26") },
+    fauxhawk: { n: "Faux-hawk", fr: c => fade(c) + cap(c, "net", 14, -4) + HV("M176,54 C170,34 178,12 194,-4 L200,8 L208,-8 C222,8 230,30 224,54 C214,50 186,50 176,54Z", c) + lines(c, "M188,50 C188,30 194,12 200,4 M212,50 C212,30 208,14 204,0") + gloss(c, "M190,10 Q200,-2 210,6") },
+    mohawk: { n: "Crête", fr: c => `<path d="M150,104 C142,90 138,78 140,64 C142,36 168,14 200,14 C232,14 258,36 260,64 C262,78 258,90 250,104 C250,86 250,74 246,64 C236,52 218,48 200,49 C182,48 164,52 154,64 C150,74 150,86 150,104Z" fill="${lt(c.c, .2)}" opacity=".5"/>` + HV("M182,56 C176,30 180,0 196,-22 L200,-8 L206,-24 C222,0 226,30 218,56 C208,52 192,52 182,56Z", c) + lines(c, "M192,52 C190,30 194,6 200,-6 M208,52 C210,30 206,8 204,-10") },
+    brosse: { n: "En brosse", fr: c => fade(c) + HV("M150,104 C144,92 140,78 141,62 C142,42 148,22 158,6 L242,6 C252,22 258,42 259,62 C260,78 256,92 250,104 C251,88 251,76 247,68 C238,58 220,56 200,57 C180,56 162,58 153,68 C149,76 149,88 150,104Z", c) + lines(c, "M170,10 V52 M186,8 V54 M200,8 V54 M214,8 V54 M230,10 V52") + gloss(c, "M164,12 H236") },
+    rase: { n: "Coupe rasée", fr: c => `<path d="M150,104 C142,90 138,78 140,64 C142,36 168,18 200,18 C232,18 258,36 260,64 C262,78 258,90 250,104 C250,86 250,74 246,64 C236,52 218,48 200,49 C182,48 164,52 154,64 C150,74 150,86 150,104Z" fill="${c.c}" opacity=".75"/>` + `<g fill="${dk(c.c, .3)}" opacity=".3">${[[170, 34], [186, 28], [204, 26], [222, 30], [238, 40], [160, 52], [244, 54]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.5"/>`).join("")}</g>` },
+    topknot: { n: "Chignon", fr: c => fade(c) + cap(c, "haut", 12, -4) + HV("M182,8 C176,-22 224,-22 218,8 C214,18 186,18 182,8Z", c) + `<rect x="186" y="10" width="28" height="7" rx="3.5" fill="#2f2b3a"/>` + lines(c, "M168,52 C170,34 180,20 192,14 M200,46 V18 M232,52 C230,34 220,20 208,14") + gloss(c, "M190,-8 Q200,-14 210,-8") },
+    mulet: { n: "Mulet", f: c => HV("M152,100 C146,126 150,148 160,160 L176,150 L188,162 L200,150 L212,162 L224,150 L240,160 C250,148 254,126 248,100Z", c), fr: c => cap(c, "pointe", 6, 2, 110) + lines(c, "M176,56 C178,40 186,26 196,18 M224,56 C222,40 214,26 204,18 M200,70 V30") + gloss(c) },
+    champi: { n: "Coupe champignon", fr: c => cap(c, "frange", 4, 6, 100) + lines(c, "M156,72 C156,46 172,22 196,14 M176,70 C178,46 190,26 204,16 M200,70 C202,48 210,30 220,20 M224,70 C226,52 232,38 240,30 M244,72 C248,58 250,48 250,40") + gloss(c, "M166,30 Q198,10 232,24") }
   };
-  for (const k of Object.keys(E)) if (k !== "arriere") E[k] = E[k].map(([x, y]) => [x, Math.min(y - 8, x < 156 || x > 244 ? 92 : 99)]);
-  const STY = {
-    court: { f: c => mass(c, 2), fr: c => front(c, E.court) + strands(c, E.court) + temple(c, 102) + shine(c) },
-    raie: { f: c => mass(c, 3), fr: c => front(c, E.raie) + HL("M172,52 C176,36 186,20 198,12 M182,56 C202,44 226,40 248,52 M176,62 C200,54 230,56 250,68", c) + temple(c, 102) + shine(c, "M196,22 Q224,14 246,30") },
-    rideau: { f: c => mass(c, 4, 110), fr: c => front(c, E.rideau, 4) + strands(c, E.rideau, [200, 10]) + temple(c, 102, 7) + shine(c, "M160,34 Q186,14 216,18") },
-    houppe: { f: c => mass(c, 2), fr: c => fadeS(c) + front(c, E.court, 10) + HV("M154,66 C146,34 162,6 192,-6 C222,-16 254,0 254,30 C254,44 250,56 244,64 C230,52 208,46 188,52 C172,56 162,62 154,66Z", c) + HL("M166,40 C184,12 212,2 238,10 M168,54 C190,32 222,26 250,36", c) + shine(c, "M178,8 Q206,-6 234,2") },
-    degrade: { f: c => mass(c, -2), fr: c => fadeS(c) + front(c, E.degrade, 12, 150, 250) + strands(c, E.degrade) + shine(c, "M170,36 Q198,20 230,32") },
-    boucles: { f: c => mass(c, 4), fr: c => fadeS(c) + curls(c, [[156, 70, 11], [166, 52, 13], [184, 40, 14], [204, 36, 14], [224, 42, 14], [240, 56, 12], [248, 74, 10], [176, 62, 11], [196, 56, 12], [216, 58, 12], [234, 70, 10], [164, 80, 9]]) + temple(c, 102, 6) },
-    afrocourt: { f: c => curls(c, [[150, 60, 18], [168, 36, 20], [200, 24, 22], [232, 36, 20], [250, 60, 18], [140, 88, 14], [260, 88, 14]]) + mass(c, 10), fr: c => curls(c, [[158, 66, 12], [174, 50, 13], [194, 42, 13], [214, 44, 13], [232, 54, 12], [244, 70, 11], [184, 62, 10], [206, 60, 10], [226, 66, 10]]) },
-    milong: { f: c => mass(c, 6, 146) + H2(HV("M138,96 C130,120 132,146 142,160 L156,150 C150,132 150,112 152,96Z", c)), fr: c => front(c, E.ondule, 6) + strands(c, E.ondule) + H2(HV("M146,84 C136,102 136,126 142,146 L150,138 L154,146 C158,126 158,102 152,86Z", c)) + shine(c) },
-    anime: { f: c => mass(c, 4, 108), fr: c => front(c, E.anime, 6) + strands(c, E.anime, [200, 10]) + temple(c, 102, 7) + shine(c, "M162,36 Q190,16 222,22") },
-    arriere: { f: c => mass(c, 2, 106), fr: c => front(c, E.arriere, 6) + HL("M168,46 C170,30 178,18 188,12 M184,42 C186,28 192,16 200,10 M200,40 V10 M216,42 C214,28 208,16 200,10 M232,46 C230,30 222,18 212,12", c) + temple(c, 102, 6) + shine(c, "M176,26 Q200,14 226,24") },
-    frange: { f: c => mass(c, 2), fr: c => front(c, E.frange, 8) + strands(c, E.frange) + temple(c, 102, 6) + shine(c, "M164,40 Q200,20 238,40") },
-    meche: { f: c => mass(c, 3), fr: c => fadeS(c) + front(c, E.meche, 8) + HL("M240,20 C228,46 206,70 176,92 M222,14 C214,40 196,62 168,82 M206,12 C200,34 186,52 164,68", c) + shine(c, "M176,30 Q208,12 240,26") },
-    brosse: { f: c => mass(c, -2), fr: c => fadeS(c) + HV("M150,90 C146,62 148,30 156,6 L244,6 C252,30 254,62 250,90 C244,72 230,64 200,62 C170,64 156,72 150,90Z", c) + HL("M168,10 V60 M184,8 V62 M200,8 V62 M216,8 V62 M232,10 V60", c) + temple(c, 100, 5) },
-    rase: { f: () => "", fr: c => `<path d="M146,92 C140,44 166,14 200,14 C234,14 260,44 254,92 C248,72 236,60 200,58 C164,60 152,72 146,92Z" fill="${c.c}" opacity=".8"/>` + H2(`<path d="M146,90 C146,100 147,106 149,112" fill="none" stroke="${c.c}" stroke-width="5" opacity=".6" stroke-linecap="round"/>`) + `<g fill="${dk(c.c, .3)}" opacity=".35">${[[170, 34], [186, 26], [204, 24], [222, 28], [238, 40], [178, 48], [200, 42], [222, 46], [160, 54], [244, 56]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.6"/>`).join("")}</g>` },
-    topknot: { f: c => mass(c, 0), fr: c => fadeS(c) + front(c, E.arriere, 14) + HL("M176,46 L190,18 M200,42 V16 M224,46 L210,18", c) + HV("M180,8 C176,-20 224,-20 220,8 C220,20 180,20 180,8Z", c) + `<rect x="187" y="14" width="26" height="8" rx="4" fill="#2f2b3a"/>` + shine(c, "M188,-8 Q200,-16 212,-8") },
-    mulet: { f: c => mass(c, 2) + HV("M150,120 C146,140 150,160 160,172 L176,160 L186,174 L200,160 L214,174 L224,160 L240,172 C250,160 254,140 250,120Z", c), fr: c => fadeS(c) + front(c, E.court, 8) + strands(c, E.court) + shine(c) },
-    tresses: { f: c => mass(c, -2), fr: c => HV("M146,92 C140,44 166,14 200,14 C234,14 260,44 254,92 C248,72 236,60 200,58 C164,60 152,72 146,92Z", c) + [160, 176, 192, 208, 224, 240].map(x => HL(`M${x},${x < 200 ? 70 : 70} C${x + (x - 200) * .1},50 ${200 + (x - 200) * .5},24 200,16`, c)).join("") + [168, 184, 200, 216, 232].map(x => `<ellipse cx="${x}" cy="62" rx="5" ry="3" fill="${lt(c.c, .25)}" opacity=".6"/>`).join("") },
-    afro: { f: c => HAIRS.afro.f0(c), fr: c => BANGS.afro0(c) },
-    spiky: { f: c => HAIRS.spiky.f0(c), fr: c => BANGS.spiky0(c) },
-    mohawk: { f: c => HAIRS.mohawk.f0(c), fr: c => "" }
+  // ---------- 71 coupes de plus : chaque ligne d'implantation × longueur du dessus × côtés dégradés ou non (une seule calotte, donc aucun raccord) ----------
+  const LN = {
+    net: "M176,54 C180,38 190,24 204,18 M212,54 C214,40 222,28 234,24 M192,52 C196,40 200,30 208,22",
+    haut: "M168,52 C164,36 172,20 186,12 M184,48 C182,32 188,18 200,12 M200,46 V14 M216,48 C218,32 212,18 200,12 M232,52 C236,36 228,20 214,12",
+    raieG: "M166,58 C168,40 176,24 186,16 M196,52 C206,38 224,30 246,36 M210,50 C222,42 240,42 252,52",
+    balaye: "M236,30 C222,40 206,52 192,62 M220,20 C206,30 190,44 174,58 M204,14 C190,22 176,34 162,50",
+    rideau: "M200,46 C196,30 198,16 200,10 M190,56 C176,44 164,40 152,46 M210,56 C224,44 236,40 248,46",
+    frange: "M168,68 C168,50 176,30 190,18 M188,66 C190,48 196,30 204,18 M210,66 C212,48 216,32 222,22 M230,68 C232,52 234,38 236,30",
+    franget: "M176,66 C178,48 184,32 196,22 M200,68 C202,50 206,34 214,24 M222,66 C224,50 226,38 232,30",
+    meche: "M244,40 C232,48 218,54 204,60 M232,28 C218,36 204,44 190,54 M216,20 C204,28 190,36 174,48",
+    pointe: "M176,56 C178,40 186,26 196,18 M224,56 C222,40 214,26 204,18 M200,66 V30"
   };
-  // les trois coiffures déjà prévues pour tout le monde sont gardées
-  HAIRS.afro.f0 = HAIRS.afro.f; HAIRS.spiky.f0 = HAIRS.spiky.f; HAIRS.mohawk.f0 = HAIRS.mohawk.f; BANGS.afro0 = BANGS.afro; BANGS.spiky0 = BANGS.spiky;
-  // anciens noms des coiffures de la première version
-  const ALIAS = { surfeur: "milong", bol: "frange" };
-  for (const [k, s] of Object.entries(STY)) { if (["afro", "spiky", "mohawk"].includes(k)) continue; HAIRS[k] = { f: s.f, b: c => BACKM(c) }; BANGS[k] = s.fr; }
+  const HLNOM = { net: "Classique", haut: "Front dégagé", raieG: "Raie", balaye: "Balayée", rideau: "Rideau", frange: "Frange", franget: "Frange effilée", meche: "Mèche", pointe: "Pointe au milieu" };
+  const VOL = { p: [16, -3, " courte"], n: [8, 0, ""], v: [-2, 5, " volumineuse"] };
+  const DEJA = { net: 1, haut: 1, raieG: 1, rideau: 1, frange: 1, meche: 1 };
+  const shaved = (c, hl, t = 12) => `<path d="${OUT(t + 2, 1)} ${HLN[hl]}" fill="${lt(c.c, .3)}" opacity=".6"/>`;
+  // les mèches et le reflet restent à l'intérieur de la calotte
+  const inCap = (id, d, s) => `<clipPath id="hcl-${id}"><path d="${d}"/></clipPath><g clip-path="url(#hcl-${id})">${s}</g>`;
+  const capV = (hl, vk, fd) => { const [t0, w0] = VOL[vk], t = fd ? Math.max(t0, 10) : t0, w = fd ? -7 : w0; return c => (fd ? shaved(c, hl, t) : "") + cap(c, hl, t, w) + inCap(`${hl}${vk}${fd}`, OUT(t + 2, w - 2) + " " + HLN[hl], lines(c, LN[hl]) + gloss(c, `M164,${t + 22} Q188,${t + 6} 216,${t + 8}`)); };
+  for (const hl in HLN) for (const vk in VOL) for (const fd of [0, 1]) {
+    if (vk === "n" && !fd && DEJA[hl]) continue;
+    const k = `${hl}${vk}${fd ? "d" : ""}`, n = HLNOM[hl] + VOL[vk][2] + (fd ? (VOL[vk][2] ? " et dégradée" : " dégradée") : "");
+    ST[k] = { n: n === HLNOM[hl] ? HLNOM[hl] + " naturelle" : n, fr: capV(hl, vk, fd) };
+    if (["raieG", "balaye", "meche"].includes(hl)) { const f = ST[k].fr; ST[k + "R"] = { n: ST[k].n + " (à droite)", fr: c => `<g transform="matrix(-1 0 0 1 400 0)">${f(c)}</g>` }; }
+  }
+  const SP = (k, n, fr) => { ST[k] = { n, fr }; };
+  SP("houppeD", "Houppe dégradée", c => shaved(c, "haut") + cap(c, "haut", 2, -7) + HV("M162,52 C152,30 160,4 188,-8 C216,-18 246,-8 250,16 C254,32 248,46 240,54 C226,44 206,42 188,46 C176,48 168,50 162,52Z", c) + lines(c, "M174,42 C178,20 196,4 222,-2 M192,44 C198,26 214,14 238,12") + gloss(c, "M182,4 Q206,-10 234,-4"));
+  SP("banane", "Banane classique", c => cap(c, "haut", 4, 2) + HV("M154,58 C146,36 156,8 184,-4 C212,-14 246,-4 252,20 C256,36 250,50 246,58 C232,48 214,44 200,44 C182,44 166,50 154,58Z", c) + lines(c, "M166,50 C166,26 182,8 206,2 M184,46 C190,26 208,14 232,12 M206,44 C216,32 232,26 248,30") + gloss(c, "M174,10 Q204,-8 236,0"));
+  SP("spikyN", "Pointes sans dégradé", c => cap(c, "net", 10, 0) + HV("M154,60 L146,32 L166,40 L164,16 L182,30 L188,4 L200,24 L212,2 L218,28 L236,14 L236,40 L254,32 L246,60 C230,52 214,50 200,50 C186,50 170,52 154,60Z", c) + lines(c, "M182,46 L186,22 M200,46 L206,14 M218,46 L226,26"));
+  SP("fauxhawkN", "Faux-hawk naturel", c => cap(c, "net", 10, 0) + HV("M176,54 C170,34 178,12 194,-4 L200,8 L208,-8 C222,8 230,30 224,54 C214,50 186,50 176,54Z", c) + lines(c, "M188,50 C188,30 194,12 200,4 M212,50 C212,30 208,14 204,0") + gloss(c, "M190,10 Q200,-2 210,6"));
+  SP("afrocourtD", "Afro court dégradé", c => shaved(c, "net") + HV(bumpy(200, 58, 54, 52, 172, 368, 13, 9) + " C248,62 238,56 224,54 C212,52 188,52 176,54 C162,56 152,62 146,62Z", c) + coils(c, [[172, 22], [198, 14], [224, 22], [162, 40], [188, 34], [212, 34], [238, 42]], 4.5));
+  SP("bouclesN", "Boucles naturelles", c => cap(c, "net", 10, 2) + HV(bumpy(200, 46, 58, 44, 178, 362, 11, 11) + " C252,58 238,64 224,62 C214,68 204,64 198,68 C190,64 180,68 172,62 C162,64 150,60 142,46Z", c) + coils(c, [[176, 26], [200, 18], [224, 26], [166, 46], [190, 42], [214, 42], [236, 48]]));
+  SP("chignonN", "Chignon naturel", c => cap(c, "haut", 8, 0) + HV("M182,8 C176,-22 224,-22 218,8 C214,18 186,18 182,8Z", c) + `<rect x="186" y="10" width="28" height="7" rx="3.5" fill="#2f2b3a"/>` + lines(c, LN.haut) + gloss(c, "M190,-8 Q200,-14 210,-8"));
+  for (const k of ["raie", "meche", "ondule", "undercut"]) { const o = ST[k]; ST[k + "D"] = { n: o.n + " (à droite)", fr: c => `<g transform="matrix(-1 0 0 1 400 0)">${o.fr(c)}</g>` }; }
+  const ALIAS = { surfeur: "milong", bol: "champi", anime: "spiky" };
+  for (const [k, s] of Object.entries(ST)) { const f = s.f || (() => ""); HAIRS[k] = { f, b: c => f(c) + s.fr(c) }; BANGS[k] = s.fr; }
   for (const [o, k] of Object.entries(ALIAS)) { HAIRS[o] = HAIRS[k]; BANGS[o] = BANGS[k]; }
-  const BOY_HAIRS = Object.keys(STY);
-  window.CORPS = { BOY_HAIRS, BANGS, hairCol, svg, DEFS, CROP, LOOKS, LOOK0, HAIRS, mix, dk, lt, starD, heartD, legSeg, armSeg, sleeve, handPath, footPath, at, LEG_O, LEG_I, ARM_O, ARM_I, FACE, TORSO };
+  const BOY_HAIRS = Object.keys(ST), HAIR_NAMES = Object.fromEntries(Object.entries(ST).map(([k, s]) => [k, s.n]));
+  window.CORPS = { BOY_HAIRS, HAIR_NAMES, BANGS, hairCol, svg, DEFS, CROP, LOOKS, LOOK0, HAIRS, mix, dk, lt, starD, heartD, legSeg, armSeg, sleeve, handPath, footPath, at, LEG_O, LEG_I, ARM_O, ARM_I, FACE, TORSO };
 })();

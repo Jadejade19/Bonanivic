@@ -7,7 +7,7 @@
 (function () {
   const X = window.GARDEROBE, G = window.CADEAUX; if (!X || !G) return;
   const { A, F, tee, FOLD, pants } = X.kit;
-  const { dk, footPath, legSeg } = CORPS, { P, N } = CORPS.brush;
+  const { dk, lt, footPath, legSeg } = CORPS, { P, N } = CORPS.brush;
   const EX = [], pat = (id, w, h, bg, s) => { EX.push(`<pattern id="${id}" width="${w}" height="${h}" patternUnits="userSpaceOnUse"><rect width="${w}" height="${h}" fill="${bg}"/>${s}</pattern>`); return `url(#${id})`; };
   const TX = (x, y, s, z, c, w = 900, x2 = "") => `<text x="${x}" y="${y}" font-size="${z}" font-weight="${w}" fill="${c}" text-anchor="middle" font-family="Nunito,sans-serif" ${x2}>${s}</text>`;
 
@@ -44,7 +44,7 @@
     ["snell", "Je me réfracte", "turquoise", [TX(200, 242, "n₁ sin i₁ = n₂ sin i₂", 9.5, "#fff"), TX(200, 260, "je change de milieu", 8, "#e6fffb", 800)]],
     ["gravite", "Gravité zéro stress", "noir", [TX(200, 244, "g = 9,81 m·s⁻²", 12, "#ffd34d"), TX(200, 262, "la gravité me retient", 8, "#ffe9a8", 800)]],
     ["moivre", "(cos θ + i sin θ)ⁿ", "violet", [TX(200, 242, "(cos θ + i sin θ)ⁿ", 10.5, "#fff"), TX(200, 256, "= cos nθ + i sin nθ", 9.5, "#efe4ff"), TX(200, 270, "merci Moivre", 7.5, "#efe4ff", 800)]],
-    ["ph", "pH = 7", "menthe", [TX(200, 246, "pH = 7", 18, "#1f5a4f"), TX(200, 264, "toujours neutre", 8.5, "#1f5a4f", 800)]]
+    ["ph", "pH = 7", "menthe", [TX(200, 246, "pH = 7", 18, "#1f5a4f"), TX(200, 264, "neutre (à 25 °C)", 8.5, "#1f5a4f", 800)]]
   ];
   TEES.forEach(([id, nom, col, deco], k) => A("haut", "g-tee-" + id, "T-shirt « " + nom + " »", 200 + k * 10, 1 + Math.floor(k / 3), tee(F[col], deco.join(""))));
 
@@ -119,6 +119,55 @@
   ];
   SOCKS.forEach(([id, nom, fill, cuff], k) => A("chaussettes", "g-sock-" + id, "Chaussettes « " + nom + " »", 90 + k * 8, 1 + Math.floor(k / 4), sockOf(fill, cuff)));
 
+  // ---------- 5 bis. pantalons de garçon : chaque modèle existe en plusieurs couleurs, regroupées dans la boutique ----------
+  const JSH = {
+    large: "M-32,4 C-32,60 -31,130 -35,252 Q0,262 31,252 C29,130 30,60 31,4 Q0,10 -32,4Z",
+    baggy: "M-34,4 C-40,60 -40,140 -36,222 C-34,240 -30,246 -26,248 Q0,256 24,248 C28,246 32,240 33,222 C35,140 34,60 31,4 Q0,10 -34,4Z",
+    droit: "M-31,4 C-31,60 -29,130 -29,252 Q0,258 27,252 C27,130 29,60 30,4 Q0,10 -31,4Z"
+  };
+  const HIPLB = "M146,336 Q200,348 254,336 C258,346 262,354 261,368 C240,386 214,388 200,396 C186,388 160,386 139,368 C138,354 142,346 146,336Z";
+  let PCN = 0;
+  const pantG = (g, k, o = {}) => {
+    const d = JSH[k], low = o.low !== false, hip = low ? HIPLB : "M149,318 Q200,331 251,318 C257,338 262,352 261,368 C240,386 214,388 200,396 C186,388 160,386 139,368 C138,352 143,338 149,318Z", y0 = low ? 340 : 322;
+    const stitch = o.jog ? "" : N(`M152,${y0 + 4} Q200,${y0 + 16} 248,${y0 + 4}`, o.th || "#f3b04a", 1, 'stroke-dasharray="3 3" opacity=".8"');
+    const pock = o.jog ? N(`M160,${y0 + 10} Q166,${y0 + 26} 152,${y0 + 32} M240,${y0 + 10} Q234,${y0 + 26} 248,${y0 + 32}`, g.st, 1.6) : N(`M158,${y0 + 6} Q166,${y0 + 22} 151,${y0 + 28} M242,${y0 + 6} Q234,${y0 + 22} 249,${y0 + 28}`, o.th || "#f3b04a", 1.6, 'opacity=".9"') + `<circle cx="200" cy="${y0 + 7}" r="3" fill="#d9b25a" stroke="#8a5a10" stroke-width="1"/>`;
+    const belt = o.belt ? `<path d="M${low ? 146 : 149},${y0 - 3} Q200,${y0 + 9} ${low ? 254 : 251},${y0 - 3} L${low ? 255 : 252},${y0 + 4} Q200,${y0 + 16} ${low ? 145 : 148},${y0 + 4}Z" fill="${o.belt}" stroke="${dk(o.belt, .4)}" stroke-width="1.2"/><rect x="193" y="${y0 + 3}" width="14" height="10" rx="2" fill="none" stroke="#e3c46a" stroke-width="2.2"/>` : "";
+    const cord = o.jog ? `<path d="M${low ? 146 : 149},${y0 - 3} Q200,${y0 + 9} ${low ? 254 : 251},${y0 - 3} L${low ? 255 : 252},${y0 + 6} Q200,${y0 + 18} ${low ? 145 : 148},${y0 + 6}Z" fill="${dk(g.fill, .12)}" stroke="${g.st}" stroke-width="1.2"/>` + N(`M196,${y0 + 10} l-4,16 M204,${y0 + 10} l4,16`, "#fff", 1.6) : "";
+    const yt = low ? 336 : 318, xt = low ? 146 : 149, cid = "gpc" + (++PCN), sh2 = `<path d="${d}" fill="url(#gLimb)"/>`, hp = `<clipPath id="${cid}"><path d="${hip}"/></clipPath><path d="${hip}" fill="${g.fill}"/><g clip-path="url(#${cid})"><g transform="translate(171 300) rotate(2.5) scale(1 1.3)">${sh2}</g><g transform="matrix(-1 0 0 1 400 0)"><g transform="translate(171 300) rotate(2.5) scale(1 1.3)">${sh2}</g></g></g>` + N(`M${xt},${yt} Q200,${yt + 12} ${400 - xt},${yt} M${xt},${yt} C${xt - 4},${yt + 10} 139,${yt + 14} 139,358 M${400 - xt},${yt} C${404 - xt},${yt + 10} 261,${yt + 14} 261,358`, g.st, 2) + N(`M200,${y0 + 8} V392`, g.st, 1.4, 'opacity=".6"');
+    const side = o.stripe ? N(o.stripeD || "M-30,8 C-31,80 -32,160 -34,246", o.stripe, 3.4) : "";
+    const hem = k === "baggy" ? `<path d="M-27,240 Q0,250 25,240 V250 Q0,259 -27,250Z" fill="${o.jog ? dk(g.fill, .12) : lt(g.st, .25)}" stroke="${g.st}" stroke-width="1.5"/>` : N(k === "large" ? "M-33,244 Q0,253 30,244" : "M-28,245 Q0,251 26,245", o.th || "#f3b04a", 1, 'stroke-dasharray="3 3" opacity=".7"');
+    const pli = `<path d="${d}" fill="url(#gLimb)"/>` + N("M-8,16 Q-12,130 -10,244", g.st, 1.4, 'opacity=".35"');
+    return { s: "bas", l: 4, f: hp + pock + stitch + belt + cord, b: hp + stitch + belt + cord + P(`M160,${y0 + 12} h26 v22 q-13,7 -26,0Z M214,${y0 + 12} h26 v22 q-13,7 -26,0Z`, g.fill, g.st, 1.5), leg: P(d, g.fill, g.st, 2) + pli + side + hem + (o.deco || "") };
+  };
+  const DEN = { brut: ["brut", "#2c4170", "#18233f"], bleu: ["bleu", "#4a6fa5", "#2a4a7a"], delave: ["délavé", "#9fbde2", "#5f86bd"], noir: ["noir", "#3a3744", "#1d1b24"], gris: ["gris", "#8a8f99", "#4f535c"], ecru: ["écru", "#efe6d2", "#a89470"] };
+  const grp = (id, uni, col) => { const i = X.items.find(x => x.id === "w-bas-" + id); if (i) { i.uni = uni; i.col = col; } };
+  const model = (pre, nom, prix, lvl, k, cols, o = {}) => cols.forEach(c => { const [cn, fill, st] = DEN[c] || c; A("bas", `${pre}-${c[0] === "#" ? cn : c}`.replace(/[^\w-]/g, ""), `${nom} ${cn}`, prix, lvl, pantG({ fill, st }, k, o)); grp(`${pre}-${c[0] === "#" ? cn : c}`.replace(/[^\w-]/g, ""), nom, fill); });
+  model("g-jlb", "Jean large taille basse", 260, 2, "large", ["brut", "bleu", "delave", "noir", "gris", "ecru"], { belt: "#3b2a1a" });
+  model("g-jbg", "Jean baggy taille basse", 280, 2, "baggy", ["brut", "bleu", "delave", "noir", "gris"]);
+  model("g-jdr", "Jean droit", 220, 1, "droit", ["brut", "bleu", "delave", "noir", "gris"], { low: false, belt: "#5a3a22" });
+  // trous du jean déchiré
+  const trous = `<ellipse cx="-4" cy="112" rx="15" ry="7" fill="#f6dcc8" stroke="#e9eef7" stroke-width="2"/><path d="M-17,110 H9 M-16,115 H8" stroke="#fff" stroke-width="1.4"/><ellipse cx="2" cy="172" rx="11" ry="5" fill="#f6dcc8" stroke="#e9eef7" stroke-width="2"/>`;
+  model("g-jdc", "Jean déchiré taille basse", 300, 3, "large", ["bleu", "delave", "noir"], { deco: trous });
+  // motifs brodés (au point de couture, symétriques pour la jambe droite)
+  const bro = (d, c) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/><path d="${d}" fill="none" stroke="#fff" stroke-width=".8" stroke-dasharray="2 2" opacity=".6"/>`;
+  const etoile = (x, y, r) => { let d = ""; for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * .45 : r; d += (i ? "L" : "M") + (x + rr * Math.cos(a)).toFixed(1) + "," + (y + rr * Math.sin(a)).toFixed(1) + " "; } return d + "Z"; };
+  const MOT = {
+    etoiles: ["étoiles", bro(etoile(-12, 70, 9) + etoile(8, 130, 11) + etoile(-8, 196, 8), "#ffd34d")],
+    flammes: ["flammes", bro("M-14,236 C-24,212 -10,200 -12,180 C-2,192 0,206 -4,214 C2,206 6,196 4,184 C16,200 18,222 8,236Z M-6,236 C-10,224 -4,218 -2,210 C4,220 4,230 0,236Z", "#ff6a3c") + bro("M-10,236 C-12,230 -8,226 -6,222", "#ffd34d")],
+    eclairs: ["éclairs", bro("M4,60 L-10,92 L0,92 L-8,122 L12,84 L2,84 L10,60Z M6,160 L-6,186 L2,186 L-4,210 L12,180 L4,180 L10,160Z", "#ffd34d")],
+    pi: ["π", bro("M-14,90 H14 M-8,90 C-8,104 -10,114 -14,120 M6,90 C6,104 7,114 12,120 M-12,176 H12 M-7,176 C-7,188 -9,196 -12,200 M5,176 C5,188 6,196 10,200", "#ffffff")],
+    atomes: ["atomes", `<g transform="translate(-2 110)">${bro("M-14,0 A14,5 0 1 0 14,0 A14,5 0 1 0 -14,0", "#7fd3ff")}<g transform="rotate(60)">${bro("M-14,0 A14,5 0 1 0 14,0 A14,5 0 1 0 -14,0", "#7fd3ff")}</g><g transform="rotate(-60)">${bro("M-14,0 A14,5 0 1 0 14,0 A14,5 0 1 0 -14,0", "#7fd3ff")}</g><circle r="3" fill="#ff6fa5"/></g>`],
+    ondes: ["ondes", bro("M-22,80 Q-14,70 -6,80 T10,80 T26,80 M-22,100 Q-14,90 -6,100 T10,100 T26,100 M-22,190 Q-14,180 -6,190 T10,190 T26,190", "#39e08a")],
+    croix: ["croix", bro("M-6,60 V84 M-14,68 H2 M4,150 V178 M-5,160 H13 M-10,212 V228 M-16,218 H-4", "#ffffff")]
+  };
+  for (const [k, [nm, deco]] of Object.entries(MOT)) model("g-jbr" + k, "Jean brodé " + nm, 320, 3, "large", ["brut", "delave", "noir"], { deco, belt: "#2a2230" });
+  model("g-cargo", "Cargo taille basse", 280, 2, "baggy", [["kaki", "#7d8455", "#454a2c"], ["noir", "#3a3744", "#1d1b24"], ["beige", "#cdb48a", "#8a7350"], ["gris", "#8a8f99", "#4f535c"]], { th: "#e9e0c8", deco: `<rect x="-34" y="92" width="24" height="34" rx="4" fill="rgba(0,0,0,.08)" stroke="rgba(0,0,0,.35)" stroke-width="1.6"/><path d="M-34,102 H-10" stroke="rgba(0,0,0,.35)" stroke-width="1.6"/>` });
+  model("g-jog", "Jogging large", 240, 1, "baggy", [["gris", "#a7abb3", "#5f636b"], ["noir", "#2f2d36", "#141318"], ["marine", "#243a66", "#121f3c"], ["bordeaux", "#7a2234", "#45121d"], ["vert", "#2f5d46", "#173226"]], { jog: true, stripe: "#ffffff" });
+  model("g-chino", "Chino", 220, 1, "droit", [["beige", "#d9c39a", "#9a8560"], ["marine", "#2a3f68", "#16233f"], ["olive", "#6f7445", "#3d4025"], ["noir", "#34323c", "#18171c"]], { low: false, th: "rgba(0,0,0,.25)", belt: "#3b2a1a" });
+  [["ylarge", "#4a6fa5"], ["ylargeb", "#37507f"], ["ylarged", "#a5c4e8"], ["ylargen", "#3f3b4a"], ["ylargee", "#f3e9d5"]].forEach(([k, c]) => grp(k, "Jean large", c));
+  // tous les autres bas : même ombrage que les jambes sur le bassin, pour qu'on ne voie plus la démarcation en V
+  { const PEL = X.kit.PEL, sh2 = `<path d="${JSH.large}" fill="url(#gLimb)"/>`, ov = `<clipPath id="gpcK"><path d="${PEL}"/></clipPath><g clip-path="url(#gpcK)"><g transform="translate(171 300) rotate(2.5) scale(1 1.3)">${sh2}</g><g transform="matrix(-1 0 0 1 400 0)"><g transform="translate(171 300) rotate(2.5) scale(1 1.3)">${sh2}</g></g></g>`, head = `<path d="${PEL}" fill="`;
+    X.items.forEach(i => { if (i.cat === "bas" && typeof i.f === "string" && i.f.startsWith(head)) { const e = i.f.indexOf("/>") + 2; i.f = i.f.slice(0, e) + ov + i.f.slice(e).replace("M194,393 L200,396 L206,393", ""); } }); }
   // ---------- t-shirts et débardeurs : longueur garçon (jusqu'à la ceinture du boxer) ----------
   const LONG = str => typeof str === "string" ? str.replace(/C(\d+),(\d+) (\d+),(\d+) 24[67],(28\d) Q200,(\d+) 15[34],\5/g, (m, a, b, c, d, y) => `C${a},${b} 249,${+y + 8} 249,${+y + 30} Q200,${+y + 42} 151,${+y + 30}`) : str;
   X.items.forEach(i => { if (i.cat === "haut" && /^(T-shirt|Débardeur|Maillot)/.test(i.name)) { i.f = LONG(i.f); i.b = LONG(i.b); } });
@@ -130,7 +179,8 @@
   X.total = X.items.reduce((s, i) => s + i.price, 0);
 
   // ---------- 7. coiffures de garçon (cadeaux) ----------
-  const HAIR_NEW = [["hair-raie", "Raie sur le côté", "raie", 70], ["hair-houppe", "Houppe", "houppe", 90], ["hair-degrade", "Dégradé", "degrade", 80], ["hair-boucles", "Boucles sur le dessus", "boucles", 90], ["hair-surfeur", "Mi-longs", "surfeur", 100], ["hair-rase", "Coupe rasée", "rase", 60], ["hair-topknot", "Chignon de samouraï", "topknot", 110], ["hair-bol", "Frange droite", "bol", 80], ["hair-brosse", "En brosse", "brosse", 90], ["hair-meche", "Mèche sur le côté", "meche", 90], ["hair-court", "Coupe courte", "court", 60], ["hair-anime", "Mèches de manga", "anime", 110], ["hair-arriere", "Plaqués en arrière", "arriere", 90], ["hair-mulet", "Mulet", "mulet", 100], ["hair-tresses", "Tresses plaquées", "tresses", 110], ["hair-afrocourt", "Afro court", "afrocourt", 90]];
+  const HAIR_NEW = CORPS.BOY_HAIRS.filter(k => !["rideau", "afro", "spiky", "mohawk"].includes(k)).map((k, j) => [k === "milong" ? "hair-surfeur" : k === "champi" ? "hair-bol" : "hair-" + k, CORPS.HAIR_NAMES[k], k, 60 + (j % 6) * 10]);
+  G.REWARDS.forEach(r => { if (r.cat === "coiffure" && CORPS.HAIR_NAMES[r.v]) r.name = CORPS.HAIR_NAMES[r.v]; });
   const keep = new Set(["hair-afro", "hair-spiky", "hair-mohawk"]);
   const oldHair = G.REWARDS.filter(r => r.cat === "coiffure" && !keep.has(r.id)).map(r => r.id);
   for (let i = G.REWARDS.length - 1; i >= 0; i--) if (G.REWARDS[i].cat === "coiffure" && !keep.has(G.REWARDS[i].id)) G.REWARDS.splice(i, 1);
