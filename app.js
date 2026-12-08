@@ -358,7 +358,9 @@ const has = a => BODY.got.includes(a.id), isEq = a => has(a) && !!BODY.eq[a.id];
 const gotIn = z => BODY.got.filter(id => ACC_BY[id].z === z).map(id => ACC_BY[id]);
 // ---------- Garde-robe achetée avec l'XP ----------
 const SHOP = window.GARDEROBE, START_XP = 1500; // au premier lancement, l'XP passé est crédité dans cette limite
-let WARD = { got: [], eq: {}, fab: {}, spent: null, ...load(K_WARD, {}) }; WARD.got = WARD.got.filter(id => SHOP.byId[id]);
+let WARD = { got: [], eq: {}, fab: {}, spent: null, ...load(K_WARD, {}) };
+const K_EXOG = "jadmaths-exocadeaux-v1"; let EXOG = load(K_EXOG, []);
+{ const r = window.GARCON && WARD.spent != null ? GARCON.refund(WARD.got) : 0; WARD.got = WARD.got.filter(id => SHOP.byId[id]); if (r) { WARD.spent = Math.max(0, WARD.spent - r); save(K_WARD, WARD); } } // vêtements de fille retirés : XP rendu
 for (const s in WARD.eq) if (!WARD.got.includes(WARD.eq[s])) delete WARD.eq[s];
 for (const s in WARD.fab) if (!WARD.got.includes(WARD.fab[s])) delete WARD.fab[s];
 const FABCATS = ["top", "short", "dtop", "dshort"];
@@ -411,10 +413,13 @@ let TAB = { got: [], cur: null, day: null, ...load(K_TAB, {}) };
 for (const id of OLD_GOT) if (GIFT.TAB[id] && !TAB.got.includes(id)) TAB.got.push(id);
 TAB.got = TAB.got.filter(id => GIFT.TAB[id]); if (!TAB.got.includes(TAB.cur)) TAB.cur = TAB.got.includes(OLD_EQ.tableau) ? OLD_EQ.tableau : TAB.got[0] || null;
 function dailyPainting() { // renvoie le tableau gagné aujourd'hui, s'il est nouveau
-  const tk = todayKey(); if (TAB.day === tk) return null; TAB.day = tk;
+  const tk = todayKey();
+  const SP = "art-19-ans"; if (GIFT.TAB[SP] && !TAB.got.includes(SP)) { TAB.got.push(SP); TAB.cur = SP; TAB.day = tk; save(K_TAB, TAB); return SP; } // le tableau spécial, offert à la prochaine ouverture
+  if (TAB.day === tk) return null; TAB.day = tk;
   const pool = Object.keys(GIFT.TAB).filter(id => !TAB.got.includes(id)), id = pool.length ? pickOne(pool) : null;
   if (id) { TAB.got.push(id); TAB.cur ||= id; } save(K_TAB, TAB); return id;
 }
+if (window.GARCON) DAILY.got = GARCON.migrHair(DAILY.got || []); // anciennes coiffures échangées contre des coiffures de garçon
 DAILY.got = (DAILY.got || []).filter(id => GIFT.byId[id]);
 for (const c in DAILY.equipped) if (DAILY.equipped[c] && !DAILY.got.includes(DAILY.equipped[c])) DAILY.equipped[c] = null;
 function syncDaily() {
@@ -543,19 +548,20 @@ function petSays(text) { // le compagnon, ou l'enfant de la garderie (une fois s
 const artIO = "IntersectionObserver" in window ? new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { artIO.unobserve(e.target); loadArt(e.target); } }), { rootMargin: "200px" }) : null;
 function loadArt(el) {
   const a = GIFT.TAB[el.dataset.art]; if (!a) return;
+  if (a.img) { el.src = a.img; return; }
   loadPack(a.pack).then(() => { if (window.TABX && TABX[a.id]) el.src = TABX[a.id]; }).catch(() => { const s = GIFT.svgArt[a.id]; if (s) { const [w, h] = /width="160"/.test(s) ? [160, 120] : [120, 150]; el.src = "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}">${s}</svg>`); } });
 }
 function hydrateArts(root = document) { root.querySelectorAll("img.artimg:not([src])").forEach(el => artIO ? artIO.observe(el) : loadArt(el)); }
 function modal(html) { document.querySelector(".modal")?.remove(); const m = document.createElement("div"); m.className = "modal"; m.innerHTML = pkHtml(`<div class="mbox" role="dialog" aria-modal="true">${html}</div>`); m.addEventListener("click", e => { if (e.target === m) m.remove(); }); document.body.appendChild(m); hydrateArts(m); hydratePk(m); m.querySelector("button")?.focus(); }
 const artCap = a => `<b>${esc(a.name)}</b><span class="small">${esc(a.by)}, ${GIFT.annee(a.y)}</span>`;
-const artCredit = a => `<a class="small" target="_blank" rel="noopener" href="https://commons.wikimedia.org/wiki/File:${encodeURIComponent(a.file)}">Wikimedia Commons · ${esc(a.lic)}${a.credit ? " · " + esc(a.credit) : ""}</a>`;
+const artCredit = a => a.img ? "" : `<a class="small" target="_blank" rel="noopener" href="https://commons.wikimedia.org/wiki/File:${encodeURIComponent(a.file)}">Wikimedia Commons · ${esc(a.lic)}${a.credit ? " · " + esc(a.credit) : ""}</a>`;
 function showDaily() {
   const id = dailyPainting(); if (!id) return; const a = GIFT.TAB[id]; render();
   modal(`<h2>Ton tableau du jour</h2>${GIFT.painting(id, 220)}<p class="cap">${artCap(a)}</p><p class="small">${TAB.got.length}/${Object.keys(GIFT.TAB).length} œuvres dans ta collection</p><div class="actions center"><button class="primary" data-act="expose" data-id="${id}">L'exposer</button><button data-act="closeM">Plus tard</button></div>${artCredit(a)}`);
 }
 
 // ======================== Vues ========================
-const persoSvg = (o = {}) => CORPS.svg({ worn: worn(), look: BODY.look, hair: eqv("coiffure") || "long", ...fabOpts(), ...o });
+const persoSvg = (o = {}) => CORPS.svg({ worn: worn(), look: BODY.look, hair: eqv("coiffure") || "rideau", ...fabOpts(), ...o });
 function lvBlock() {
   const X = xp(), L = level(X), lo = need(L), hi = need(L + 1);
   return `<span class="lvbadge">${L}</span><span class="t"><b>Niveau ${L} · ${esc(title(L))}</b>
@@ -563,6 +569,33 @@ function lvBlock() {
     <span class="xpbar"><i style="width:${pct(X - lo, hi - lo)}%"></i></span></span>`;
 }
 const resumeBanner = () => SESSION && SESSION.pos < SESSION.ids.length ? `<a class="card resume" href="#/quiz"><span class="ri">▶</span><span class="t"><b>Reprendre ma série</b><span class="small">${esc(SESSION.label)} · question ${SESSION.pos + 1} / ${SESSION.ids.length}</span></span></a>` : "";
+
+// ======================== La formule du jour (formules.js) ========================
+// Une formule nouvelle chaque jour, puis un « rappel éclair » d'une formule déjà vue (un morceau caché).
+// Bien sue : elle revient dans 1, 3, 7, 14 puis 30 jours ; ratée : dès le lendemain.
+const K_FX = "jadmaths-formules-v1", FX_GAP = [1, 3, 7, 14, 30];
+let FX = { day: null, cur: null, rap: null, shown: false, ans: null, box: {}, ...load(K_FX, {}) };
+const fxDay = () => { const [y, m, d] = todayKey().split("-").map(Number); return Math.round(Date.UTC(y, m - 1, d) / 864e5); };
+const fxOrder = () => { const L = window.FORMULES ? FORMULES.list : [], by = {}; L.forEach(f => (by[f.dom] ||= []).push(f)); const out = [], D = Object.values(by); for (let i = 0; out.length < L.length; i++) D.forEach(g => g[i] && out.push(g[i])); return out; };
+function fxSync() {
+  if (!window.FORMULES) return; const day = fxDay(); if (FX.day === day && FORMULES.byId[FX.cur]) return;
+  const O = fxOrder(), seen = id => FX.box[id], due = O.filter(f => seen(f.id) && f.id !== FX.cur).sort((a, b) => FX.box[a.id].due - FX.box[b.id].due);
+  const nw = O.find(f => !seen(f.id)), cur = nw || due[0] || O[0];
+  const rap = due.find(f => f.id !== cur.id && FX.box[f.id].due <= day) || due.find(f => f.id !== cur.id) || null;
+  if (!seen(cur.id)) FX.box[cur.id] = { lv: 0, due: day + 1, n: 0 };
+  Object.assign(FX, { day, cur: cur.id, rap: rap ? rap.id : null, shown: false, ans: null }); save(K_FX, FX);
+}
+const fxEq = (f, hide) => `<div class="fx-eq"><span>${f.a}</span><span class="fx-s">${f.s}</span>${hide ? `<button class="fx-hide" data-act="fxShow">?</button>` : `<span>${f.b}</span>`}</div>`;
+function formuleCard() {
+  if (!window.FORMULES) return ""; fxSync();
+  const f = FORMULES.byId[FX.cur], r = FX.rap && FORMULES.byId[FX.rap], seen = Object.keys(FX.box).length;
+  const tag = f => `<span class="fx-dom fx-${f.dom === "Maths" ? "m" : f.dom === "Physique" ? "p" : "c"}">${f.dom}</span>`;
+  const rapH = !r ? "" : `<div class="fx-rap"><p class="small"><b>⚡ Rappel éclair</b> : complète de tête, puis vérifie.</p><p class="fx-n">${tag(r)} ${r.nom}</p>${fxEq(r, !FX.shown)}
+    ${FX.shown ? (FX.ans == null ? `<div class="actions center"><button class="primary" data-act="fxOk">✔ Je la savais</button><button data-act="fxKo">✗ À revoir</button></div>` : `<p class="small center">${FX.ans ? `Bravo ! Elle reviendra dans ${plural(FX.box[r.id].due - FX.day, "jour", "jours")}.` : "Pas grave : elle revient dès demain."}</p>`) : `<p class="small center">Touche le <b>?</b> pour voir la réponse.</p>`}</div>`;
+  const all = Object.keys(FX.box).map(id => FORMULES.byId[id]).filter(Boolean);
+  return `<section class="card fx"><h3>🧮 La formule du jour</h3><p class="fx-n">${tag(f)} ${f.nom}</p>${fxEq(f)}<p class="fx-h">${f.h}</p><a class="fx-src" href="${f.src[1]}">📖 ${esc(f.src[0])}</a>${rapH}
+    <details class="fx-all"><summary>Mes formules (${seen}/${FORMULES.list.length})</summary>${all.map(x => `<div class="fx-mini"><p class="fx-n">${tag(x)} ${x.nom}</p>${fxEq(x)}</div>`).join("")}</details></section>`;
+}
 function dailyStrip() {
   syncDaily(); const left = Math.max(1, PET.targetGood - PET.goodSincePet), g = Math.min(3, DAILY.todayGood || 0);
   return `<div class="strip"><span class="chip fire">🔥 <b>${DAILY.streak || 0}</b> ${DAILY.streak > 1 ? "jours" : "jour"}</span>
@@ -789,6 +822,7 @@ function viewQuiz() {
       ${!good && !S.wiped && S.undo && PET.candy > 0 ? `<button class="candybtn" data-act="erase">${CANDY}<span><b>Effacer cette erreur avec un bonbon</b><span class="small">${S.undo.run ? `Ta série de ${plural(S.undo.run, "bonne réponse", "bonnes réponses")} continue` : "Elle ne comptera pas"} · il t'en reste ${PET.candy}</span></span></button>` : ""}
       ${S.cut && S.cut.length ? `<p class="small cutnote">Les questions suivantes de cet entraînement (${S.cut.map(id => BY_ID[id].sub.l + ")").join(", ")}) attendront que tu aies réussi celle-ci : tu les retrouveras juste après, la prochaine fois.</p>` : ""}
       <div class="ansbox ${good ? "ok" : "ko"}"><b>${Q.ansT}</b>${Q.ans}</div>
+      ${S.exoGift && SHOP.byId[S.exoGift] ? `<a class="unlock" href="#/corps"><span class="uth">🎁</span><span><b>Exercice entièrement résolu ! Cadeau : ${esc(SHOP.byId[S.exoGift].name)}</b><span class="small">Rangé dans ta garde-robe · Voir ›</span></span></a>` : ""}
       ${(ev.fresh || []).map(id => ACC_BY[id]).map(a => `<a class="unlock" href="#/corps"><span class="uth">${CORPS.thumb(a, { look: BODY.look })}</span><span><b>Accessoire : ${esc(a.name)} !</b><span class="small">Pour ton personnage · Voir ›</span></span></a>`).join("")}
       ${pet ? `<a class="unlock" href="#/menagerie">${petSvg(pet, "pet-svg mini", { bare: true })}<span><b>Nouvel animal : ${esc(pet.name)} !</b><span class="small">${esc(pet.species)} · ${PET.got.length}/${ANIMALS.length}</span></span></a>` : ""}
       ${ANIMAL_BY_ID[ev.kid] ? `<a class="unlock" href="#/garderie">${petSvg(ANIMAL_BY_ID[ev.kid], "pet-svg mini", { bare: true })}<span><b>Nouvel enfant à la garderie : ${esc(ANIMAL_BY_ID[ev.kid].name)} !</b>${ANIMAL_BY_ID[ev.kid].totor ? `<span class="big">Joyeux 19 ans mon petit vicou 🫶</span>` : ""}<span class="small">${PET.kids.length}/${KIDS.length} enfants</span></span></a>` : ""}
@@ -818,6 +852,7 @@ function answer(i) {
   S.wiped = false; S.undo = good ? null : { srs: SRS[q.id] ? { ...SRS[q.id] } : null, p: PROG[q.id] ? { ...PROG[q.id] } : null, run: PET.run, petRun: PET.petRun, bad: PET.bad, ko: PET.koCount };
   const lv0 = level(xp()), again = !!PROG[q.id]?.r, p = PROG[q.id] || { n: 0, ok: 0 };
   srsNote(q.id, good); note(p, good); if (!p.n) p.f = good ? 1 : 0; p.n = (p.n || 0) + 1; p.ok = (p.ok || 0) + (good ? 1 : 0); p.r = good ? 1 : 0; p.t = Date.now(); PROG[q.id] = p; save(K_PROG, PROG); markSeen(); if (good && !q.m) giftToast(sectCheck());
+  S.exoGift = null; if (good) { const exo = QBY[q.e] || []; if (exo.length && exo.every(x => PROG[x.id]?.r) && !EXOG.includes(q.e)) { EXOG.push(q.e); save(K_EXOG, EXOG); const pool = SHOP.items.filter(i => !WARD.got.includes(i.id)); if (pool.length) { const it = pickOne(pool); WARD.got.push(it.id); save(K_WARD, WARD); S.exoGift = it.id; } } } // exercice entièrement résolu : un vêtement offert
   if (good && again) { WARD.spent = (WARD.spent || 0) + 5 * q.clk; save(K_WARD, WARD); } // question déjà maîtrisée : moitié moins d'XP à dépenser
   GW = q.clk; S.ev = good ? goodAnswer() : badAnswer(); GW = 1; if (S.undo) S.undo.rate = !!S.ev.rate; if (!good && S.ask) askOver(S); S.ev.fresh = syncUnlocks().map(a => a.id);
   S.say = ""; if (S.ev.kid && ANIMAL_BY_ID[S.ev.kid]?.totor) { S.say = "Joyeux 19 ans mon petit vicou 🫶"; setTimeout(() => modal(`<h2>Joyeux 19 ans mon petit vicou 🫶</h2><div class="pkbig">${petSvg(ANIMAL_BY_ID[S.ev.kid], "pet-svg", { mood: "happy" })}</div><p><b>Totor le Taureau</b> arrive à la garderie, avec son gâteau d'anniversaire !</p><div class="actions center"><button class="primary" data-act="closeM">🎂 Youpi !</button></div>`), 600); } else if (S.ev.kid) S.say = "Youpi, je viens jouer avec toi ! T'es un champion !"; else if (good && PET.run % 10 === 0) S.say = S.ev.gear10 ? `Bravo ! ${PET.run} d'affilée, et regarde ce que j'ai gagné !` : `Bravo ! ${PET.run} d'affilée !`; else if (good && PET.run % 5 === 0) S.say = "Bravo !"; else if (!good && PET.bad > 7) S.say = COURAGE[PET.bad % COURAGE.length];
@@ -886,7 +921,7 @@ const zoneFiches = z => "Questions de : " + [...new Set((ZQ[z] || []).map(q => q
 function zonePanel(z) {
   const s = zstat(z), left = s.total - s.ok, got = gotIn(z), n = got.length;
   const nextMiss = Math.max(1, Math.ceil((n + 1) * s.total / STEPS - 1e-9) - s.ok);
-  const cards = got.map(a => `<button class="acc ${isEq(a) ? "on" : ""}" data-act="equip" data-id="${a.id}" aria-pressed="${isEq(a)}"><span class="ath">${CORPS.thumb(a, { look: BODY.look, hair: eqv("coiffure") || "long" })}</span><b>${esc(a.name)}</b><span class="st">${isEq(a) ? "✔ Porté" : "Mettre"}</span></button>`).join("")
+  const cards = got.map(a => `<button class="acc ${isEq(a) ? "on" : ""}" data-act="equip" data-id="${a.id}" aria-pressed="${isEq(a)}"><span class="ath">${CORPS.thumb(a, { look: BODY.look, hair: eqv("coiffure") || "rideau" })}</span><b>${esc(a.name)}</b><span class="st">${isEq(a) ? "✔ Porté" : "Mettre"}</span></button>`).join("")
     + Array.from({ length: STEPS - n }, (_, i) => `<div class="acc lock ${i ? "" : "next"}"><span class="ath">${LOCK}</span><b>${(n + i + 1) * 5} %</b><span class="st">${i ? "Surprise" : `encore ${nextMiss}`}</span></div>`).join("");
   const pools = [["ko", s.ko], ["todo", s.todo], ["ok", s.ok]];
   return `<div class="zpanel"><div class="ztop"><div class="zprev">${persoSvg({ view: z === "dos" ? "b" : "f", crop: z, cls: "thumb" })}</div>
@@ -905,17 +940,17 @@ function giftPanel() {
   const prev = r => r.cat === "decor" ? GIFT.sceneThumb(r.v) : persoSvg({ hair: r.v, worn: [], crop: "tete", cls: "thumb" });
   return `<details class="card fold" id="gifts" ${OPENS.gifts ? "open" : ""}><summary>Coiffures et décors <span class="small">${DAILY.got.length}/${GIFT.REWARDS.length}</span></summary><p class="small">Un offert au hasard chaque jour dès 5 bonnes réponses, ou à acheter tout de suite. ${DAILY.got.length}/${GIFT.REWARDS.length} obtenus · 💎 ${wallet().toLocaleString("fr")} XP à dépenser</p>
     <div class="chips">${cats.map(([k, l]) => `<button data-act="gtab" data-k="${k}" class="${TAB2 === k ? "on" : ""}">${l}</button>`).join("")}</div>
-    <div class="accgrid gifts"><button class="acc ${cur ? "" : "on"}" data-act="gift" data-id=""><span class="ath">${TAB2 === "coiffure" ? persoSvg({ hair: "long", worn: [], crop: "tete", cls: "thumb" }) : GIFT.sceneThumb("none")}</span><b>${TAB2 === "coiffure" ? "Cheveux longs" : "Décor simple"}</b><span class="st">${cur ? "Choisir" : "✔ Choisi"}</span></button>
+    <div class="accgrid gifts"><button class="acc ${cur ? "" : "on"}" data-act="gift" data-id=""><span class="ath">${TAB2 === "coiffure" ? persoSvg({ hair: "rideau", worn: [], crop: "tete", cls: "thumb" }) : GIFT.sceneThumb("none")}</span><b>${TAB2 === "coiffure" ? "Coupe rideau" : "Décor simple"}</b><span class="st">${cur ? "Choisir" : "✔ Choisi"}</span></button>
     ${list.map(r => `<button class="acc ${cur === r.id ? "on" : ""}" data-act="gift" data-id="${r.id}"><span class="ath">${prev(r)}</span><b>${esc(r.name)}</b><span class="st">${cur === r.id ? "✔ Choisi" : "Choisir"}</span></button>`).join("")}
     ${GIFT.REWARDS.filter(r => r.cat === TAB2 && !DAILY.got.includes(r.id)).map(r => `<button class="acc" data-act="giftBuy" data-id="${r.id}"><span class="ath">${prev(r)}</span><b>${esc(r.name)}</b><span class="st ${wallet() < r.price ? "poor" : ""}">${r.price} XP</span></button>`).join("")}</div></details>`;
 }
 // ---------- Garde-robe : boutique et essayage ----------
-let WTAB = "top", WUNI = "";
+let WTAB = "haut", WUNI = "";
 const OPENS = { filt: false, shop: false, gifts: false, moi: false, gear: false, mfind: false, klist: false, pkshop: false }; // sections déroulées
 const itemOn = i => FABCATS.includes(i.cat) ? WARD.fab[i.cat] === i.id : WARD.eq[i.s] === i.id;
 function useItem(i, on = !itemOn(i)) { if (FABCATS.includes(i.cat)) { if (on) WARD.fab[i.cat] = i.id; else delete WARD.fab[i.cat]; save(K_WARD, WARD); } else wear(i, on); }
 function tryOn(i, o = {}) { // le personnage portant cet article
-  const fab = { ...WARD.fab }, base = { look: BODY.look, hair: eqv("coiffure") || "long", crop: "thorax", vb: SHOP.vb(i), cls: "thumb", label: i.name, worn: [], ...o };
+  const fab = { ...WARD.fab }, base = { look: BODY.look, hair: eqv("coiffure") || "rideau", crop: "thorax", vb: SHOP.vb(i), cls: "thumb", label: i.name, worn: [], ...o };
   if (FABCATS.includes(i.cat)) fab[i.cat] = i.id; else base.worn = [i]; return CORPS.svg({ ...base, ...fabOpts(fab) });
 }
 function shopPanel() {
@@ -927,12 +962,12 @@ function shopPanel() {
   const uh = U ? `<div class="unih"><button class="sm" data-act="wUni" data-k="">‹ Retour</button><b>${esc(U)}</b></div><div class="usws">${shown.map(i => { const got = WARD.got.includes(i.id); return `<button class="usw ${got ? "got" : ""} ${got && itemOn(i) ? "on" : ""}" style="background:${colr(i)}" data-act="wItem" data-id="${i.id}" aria-label="${esc(i.name)}" title="${esc(i.name)}">${got ? "✔" : ""}</button>`; }).join("")}</div>` : "";
   return `<details class="card fold" id="shop" ${OPENS.shop ? "open" : ""}><summary>Ma garde-robe <span class="small">${WARD.got.length}/${SHOP.items.length} · 💎 ${W.toLocaleString("fr")} XP</span></summary><p class="wal">💎 <b>${W.toLocaleString("fr")} XP</b> à dépenser</p><p class="small">Une bonne réponse rapporte 10 XP à dépenser (5 si la question était déjà réussie), un accessoire 25. Acheter ne fait jamais baisser ton niveau. ${WARD.got.length}/${SHOP.items.length} articles.</p>
     <div class="chips">${Object.entries(SHOP.CATS).map(([k, [l]]) => `<button data-act="wTab" data-k="${k}" class="${WTAB === k ? "on" : ""}">${l}</button>`).join("")}</div><p class="small">${own}/${list.length} dans cette catégorie</p>
-    ${uh}<div class="accgrid" id="wgrid">${free && !U ? `<button class="acc ${WARD.fab[WTAB] ? "" : "on"}" data-act="wFree"><span class="ath">${CORPS.svg({ look: BODY.look, hair: eqv("coiffure") || "long", crop: "thorax", vb: SHOP.vb(list[0]), cls: "thumb", worn: [], ...fabOpts({ ...WARD.fab, [WTAB]: null }) })}</span><b>${WTAB[0] === "d" ? "Sans dessin" : "Toute simple"}</b><span class="st">${WARD.fab[WTAB] ? "Mettre" : "✔ Porté"}</span></button>` : ""}${groups}${shown.slice().sort((a, b) => WARD.got.includes(b.id) - WARD.got.includes(a.id) || a.lvl - b.lvl || a.price - b.price).map(card).join("")}</div></details>`;
+    ${uh}<div class="accgrid" id="wgrid">${free && !U ? `<button class="acc ${WARD.fab[WTAB] ? "" : "on"}" data-act="wFree"><span class="ath">${CORPS.svg({ look: BODY.look, hair: eqv("coiffure") || "rideau", crop: "thorax", vb: SHOP.vb(list[0]), cls: "thumb", worn: [], ...fabOpts({ ...WARD.fab, [WTAB]: null }) })}</span><b>${WTAB[0] === "d" ? "Sans dessin" : "Toute simple"}</b><span class="st">${WARD.fab[WTAB] ? "Mettre" : "✔ Porté"}</span></button>` : ""}${groups}${shown.slice().sort((a, b) => WARD.got.includes(b.id) - WARD.got.includes(a.id) || a.lvl - b.lvl || a.price - b.price).map(card).join("")}</div></details>`;
 }
 function buyModal(i) {
   const W = wallet(), can = W >= i.price, miss = i.price - W;
   const wornTry = FABCATS.includes(i.cat) ? worn().filter(w => !(i.cat.endsWith("top") ? ["haut", "robe", "gilet", "broche"] : ["bas", "robe", "ceinture-b"]).includes(w.s)) : [...worn().filter(w => !clash(i.s).includes(w.s) && !(i.cat === "robe" && w.s === "gilet")), i];
-  modal(`<h2>${esc(i.name)}</h2><div class="tryon">${CORPS.svg({ look: BODY.look, hair: eqv("coiffure") || "long", worn: wornTry, vb: "40 -62 320 700", cls: "thumb", ...fabOpts(FABCATS.includes(i.cat) ? { ...WARD.fab, [i.cat]: i.id } : WARD.fab) })}</div><p class="big">${i.price} XP</p><p class="small">${can ? `Il te restera ${(W - i.price).toLocaleString("fr")} XP à dépenser. Ton niveau ne change pas.` : `Il te manque ${miss.toLocaleString("fr")} XP, soit environ ${plural(Math.ceil(miss / 10), "bonne réponse", "bonnes réponses")}.`}</p><div class="actions center">${can ? `<button class="primary" data-act="wBuy" data-id="${i.id}">Acheter</button>` : ""}<button data-act="closeM">${can ? "Pas maintenant" : "Fermer"}</button></div>`);
+  modal(`<h2>${esc(i.name)}</h2><div class="tryon">${CORPS.svg({ look: BODY.look, hair: eqv("coiffure") || "rideau", worn: wornTry, vb: "40 -62 320 700", cls: "thumb", ...fabOpts(FABCATS.includes(i.cat) ? { ...WARD.fab, [i.cat]: i.id } : WARD.fab) })}</div><p class="big">${i.price} XP</p><p class="small">${can ? `Il te restera ${(W - i.price).toLocaleString("fr")} XP à dépenser. Ton niveau ne change pas.` : `Il te manque ${miss.toLocaleString("fr")} XP, soit environ ${plural(Math.ceil(miss / 10), "bonne réponse", "bonnes réponses")}.`}</p><div class="actions center">${can ? `<button class="primary" data-act="wBuy" data-id="${i.id}">Acheter</button>` : ""}<button data-act="closeM">${can ? "Pas maintenant" : "Fermer"}</button></div>`);
 }
 // ---------- Accessoires du compagnon ----------
 let GTAB = "tete";
@@ -957,13 +992,14 @@ function galleryPanel() {
 let MOOD = null;
 function viewCorps() {
   syncUnlocks(); syncDaily();
-  const v = BODY.view === "b" ? "b" : "f", comp = ANIMAL_BY_ID[PET.companion], flyer = PET.flyer && PET.flyer !== PET.companion ? ANIMAL_BY_ID[PET.flyer] : null, kid = ANIMAL_BY_ID[PET.kid], c = comp ? petCare(comp.id) : null, art = GIFT.TAB[TAB.cur];
+  const v = "f", comp = ANIMAL_BY_ID[PET.companion], flyer = PET.flyer && PET.flyer !== PET.companion ? ANIMAL_BY_ID[PET.flyer] : null, kid = ANIMAL_BY_ID[PET.kid], c = comp ? petCare(comp.id) : null, art = GIFT.TAB[TAB.cur];
   const fed = c ? (c.fedDays || 0) % FEED_FOR_BABY : 0, full = c && (c.babies || 0) >= MAX_BABIES, stg = c ? stgOf(comp.id) : 0, ask = dailyAsk();
   const look = (k, l) => `<div class="lookrow"><span>${l}</span>${CORPS.LOOKS[k].map(x => `<button class="sw ${BODY.look[k] === x ? "on" : ""}" style="background:${x}" data-act="look" data-k="${k}" data-v="${x}" aria-label="${l} ${x}"></button>`).join("")}</div>`;
   return `${resumeBanner()}<div class="duo"><section class="card serie"><span>Série quotidienne</span><b>🔥 ${DAILY.streak || 0} ${DAILY.streak > 1 ? "JOURS" : "JOUR"}</b></section>
     <section class="cadre">${art ? `<button class="nav" data-act="artNav" data-d="-1" aria-label="Tableau précédent" ${TAB.got.length > 1 ? "" : "disabled"}>‹</button><button class="cadrein" data-act="galOpen" aria-label="Changer de tableau"><img class="artimg" data-art="${art.id}" alt="${esc(art.name)}"><span><b>${esc(art.name)}</b><span class="small">${esc(art.by)}</span></span></button><button class="nav" data-act="artNav" data-d="1" aria-label="Tableau suivant" ${TAB.got.length > 1 ? "" : "disabled"}>›</button>` : `<span class="small">Ton premier tableau arrive demain</span>`}</section></div>
+  ${formuleCard()}
   <section class="card"><div class="lvrow">${lvBlock()}</div>${dailyStrip()}</section>
-  <section class="card stagecard"><div class="subtabs">${[["f", "Face"], ["b", "Dos"]].map(([k, l]) => `<button data-act="bview" data-v="${k}" class="${v === k ? "on" : ""}">${l}</button>`).join("")}</div>
+  <section class="card stagecard">
     <div class="stage ${comp || kid || flyer ? "duo2" : ""}">${persoSvg({ view: v, behind: GIFT.scene(eqv("decor") || "none"), click: true, names: ZONES, sel: ZOPEN, vb: comp || kid || flyer ? "-10 -62 640 716" : "-40 -62 480 716" })}
       ${art ? `<div class="hang">${GIFT.painting(art.id, 74)}</div>` : ""}
       ${kid ? `<div class="stagepet kidbox">${petSvg(kid, "pet-svg" + joyCls(kid.id), { stage: true })}</div>` : ""}${comp ? `<div class="stagepet${kid ? " side" : ""}">${petSvg(comp, "pet-svg", { stage: true, ...(MOOD ? { mood: MOOD } : {}) })}<span class="stagebabies">${babiesSvg(comp.id, "pet-svg baby", true)}</span></div>` : ""}${flyer ? `<div class="stagepet flyer">${petSvg(flyer, "pet-svg", { stage: true, ...(MOOD ? { mood: MOOD } : {}) })}<span class="stagebabies">${babiesSvg(flyer.id, "pet-svg baby", true)}</span></div>` : ""}${ask ? `<button class="askbubble" data-act="ask"><b>${esc(ask.say)}</b><span class="small">${ask.r.candy ? `${ask.r.candy > 1 ? ask.r.candy + " bonbons" : "1 bonbon"}${ask.r.kib ? " + " + ask.r.kib + " croquettes" : ""}` : ask.r.kib + " croquettes"}</span></button>` : ""}</div>
@@ -1313,6 +1349,9 @@ async function offlineInfo() { // état réel du stockage hors ligne
 // ======================== Actions ========================
 const zoneStart = (z, l) => { document.querySelector(".modal")?.remove(); l = shuffle(l.map(q => q.id)); if (SET.len < 100) l = l.slice(0, SET.len); startSession("corps", "todo", l, "Zone : " + ZONES[z]); };
 const ACT = {
+  fxShow: () => { FX.shown = true; save(K_FX, FX); render(); },
+  fxOk: () => { const b = FX.box[FX.rap]; if (!b || FX.ans != null) return; b.lv = Math.min(FX_GAP.length - 1, b.lv + 1); b.due = FX.day + FX_GAP[b.lv]; b.n = (b.n || 0) + 1; FX.ans = true; save(K_FX, FX); render(); },
+  fxKo: () => { const b = FX.box[FX.rap]; if (!b || FX.ans != null) return; b.lv = 0; b.due = FX.day + 1; FX.ans = false; save(K_FX, FX); render(); },
   zone: el => openZone(el.dataset.z),
   bview: el => { BODY.view = el.dataset.v; save(K_BODY, BODY); render(); },
   equip: el => { const a = ACC_BY[el.dataset.id]; if (a && has(a)) { wear(a, !isEq(a)); save(K_BODY, BODY); render(); if (ZOPEN && document.querySelector(".modal .zpanel")) openZone(ZOPEN); } },

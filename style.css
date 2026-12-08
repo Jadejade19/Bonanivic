@@ -206,3 +206,33 @@ a.chip{text-decoration:none}
 #zoom.zblk .zin{width:max(900px,200vw);max-width:none}
 #zoom.zblk .blk{margin:0}
 .zsrc{position:sticky;left:0}
+
+/* ---------- La formule du jour ---------- */
+.fx h3{margin:0 0 6px}
+.fx-n{margin:4px 0;font-weight:800}
+.fx-dom{display:inline-block;font-size:.72rem;font-weight:900;border-radius:999px;padding:2px 9px;margin-right:4px;color:#fff;vertical-align:middle}
+.fx-m{background:#5b6ee1}.fx-p{background:#e0703a}.fx-c{background:#2f9a6f}
+.fx-eq{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:.35em;font-family:"Cambria Math","STIX Two Math","Latin Modern Math","Times New Roman",serif;font-size:1.32rem;line-height:1.25;background:#fffdf6;border:2px solid #f0e2bf;border-radius:14px;padding:14px 10px;margin:8px 0;text-align:center}
+.fx-eq sup,.fx-eq sub{font-size:.68em}
+.fx-s{font-weight:700;padding:0 .15em}
+.fx-fr{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;margin:0 .12em}
+.fx-fr>span:first-child{border-bottom:1.5px solid currentColor;padding:0 .2em .05em}
+.fx-fr>span:last-child{padding:.05em .2em 0}
+.fx-nb>span:first-child{border-bottom:0}
+.fx-bin{display:inline-flex;align-items:center;font-size:1em}
+.fx-bin>.fx-fr{font-size:.8em}
+.fx-op{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;line-height:1;margin:0 .1em}
+.fx-op>span{font-size:1.6em;line-height:1}
+.fx-op>small{font-size:.55em;line-height:1.1}
+.fx-v{display:inline-block;position:relative;padding-top:.32em}
+.fx-v::before{content:"→";position:absolute;top:-.18em;left:50%;transform:translateX(-50%);font-size:.7em;line-height:1}
+.fx-o{font-family:Nunito,sans-serif;font-weight:700;font-size:.85em;margin-right:.1em}
+.fx-rt{border-top:1.5px solid currentColor;padding:0 .1em}
+.fx-mat{display:inline-grid;grid-template-columns:auto auto;gap:.1em .6em;padding:.15em .45em;border-left:1.5px solid currentColor;border-right:1.5px solid currentColor;border-radius:.45em;vertical-align:middle}
+.fx-hide{min-width:120px;font-size:1.2rem;font-weight:900;border-radius:12px;border:2px dashed #c9b27a;background:#fff5d6;color:#8a6a1a;padding:6px 14px}
+.fx-h{font-size:.9rem;color:#4a4560;margin:4px 0}
+.fx-src{display:inline-block;font-size:.85rem;font-weight:700;margin:2px 0 6px}
+.fx-rap{border-top:1px dashed #e2d6b8;margin-top:10px;padding-top:8px}
+.fx-all summary{cursor:pointer;font-weight:800;margin-top:8px}
+.fx-mini .fx-eq{font-size:1.05rem;padding:8px}
+@media (prefers-color-scheme:dark){.fx-eq{background:#221d30;border-color:#4a3f5e}.fx-h{color:#cfc8e2}.fx-hide{background:#3a3020;color:#ffe0a0}}

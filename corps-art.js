@@ -66,10 +66,10 @@
     pat("pLeopard", 14, 14, "#f3c57c", `<path d="M3,3 q2,-2 4,0 q-1,3 -3,2Z M10,9 q2,-1 3,1 q-2,2 -3,1Z M2,11 q2,-1 3,0" fill="#7a4a1c" stroke="#7a4a1c" stroke-width="1"/>`);
 
   // ---------- Profils des membres : x en fonction de y, lissé ----------
-  const LEG_O = [[-8, -30], [20, -31], [50, -28], [80, -22.5], [100, -19.5], [112, -19.8], [124, -19.5], [146, -20.5], [168, -18.5], [190, -15], [210, -12], [228, -11]];
-  const LEG_I = [[-8, 30], [20, 30], [50, 26.5], [80, 20.5], [100, 17.5], [112, 17.6], [124, 16.6], [146, 18], [168, 17], [190, 13.8], [210, 11.4], [228, 11]];
-  const ARM_O = [[-2, -20], [14, -20], [30, -18.5], [50, -16.8], [70, -15], [90, -14.2], [104, -14.8], [120, -14.4], [140, -12.4], [160, -10], [174, -9.4]];
-  const ARM_I = [[-2, 17], [14, 17], [30, 16], [50, 14.8], [70, 13.4], [90, 12.6], [104, 13.6], [120, 13.4], [140, 11.4], [160, 9.4], [174, 9]];
+  const LEG_O = [[-8, -30], [20, -31], [50, -28], [80, -22.5], [100, -19.5], [112, -19.8], [124, -19.5], [146, -21.6], [168, -19.2], [190, -15], [210, -12], [228, -11]];
+  const LEG_I = [[-8, 30], [20, 30], [50, 26.5], [80, 20.5], [100, 17.5], [112, 17.6], [124, 16.6], [146, 19], [168, 17.6], [190, 13.8], [210, 11.4], [228, 11]];
+  const ARM_O = [[-2, -21], [14, -21.2], [30, -20], [50, -18.2], [70, -15.8], [90, -14.4], [104, -15.4], [120, -15], [140, -12.4], [160, -10], [174, -9.4]];
+  const ARM_I = [[-2, 17.6], [14, 18], [30, 17.4], [50, 16], [70, 14], [90, 12.8], [104, 14], [120, 13.8], [140, 11.4], [160, 9.4], [174, 9]];
   const at = (T, y) => {
     if (y <= T[0][0]) return T[0][1]; const n = T.length - 1; if (y >= T[n][0]) return T[n][1];
     let i = 0; while (y > T[i + 1][0]) i++;
@@ -97,9 +97,9 @@
   const handPath = p => `M${-9.5 - p},168 C${-13 - p},188 ${-13 - p},212 ${-9 - p},${223 + p} C-5,${231 + p} 4,${231 + p} ${8 + p},${224 + p} C${12 + p},218 ${14 + p},208 ${12.5 + p},${198 + p} C17,${203 + p} ${22 + p},${198 + p} ${19 + p},190 C${16 + p},182 11,178 ${9 + p},168 Q0,171 ${-9.5 - p},168Z`;
   const footPath = (y0, p = 1.6) => `M${side(LEG_O, y0, 228, -p)} ${FOOT(p)}${f1(at(LEG_I, 228) + p)},228 L${side(LEG_I, 228, y0, p)} Q0,${y0 + 5} ${f1(at(LEG_O, y0) - p)},${y0}Z`;
 
-  const TORSO = `M185,140 L185,166 C184,175 172,179 158,182 C146,185 138,190 138,200 C140,218 146,234 150,250 C153,264 155,274 155,284 C155,298 152,310 148,324 C143,338 140,350 141,366 C160,382 184,382 200,390 C216,382 240,382 259,366 C260,350 257,338 252,324 C248,310 245,298 245,284 C245,274 247,264 250,250 C254,234 260,218 262,200 C262,190 254,185 242,182 C228,179 216,175 215,166 L215,140 Z`;
+  const TORSO = `M182,140 L182,165 C181,174 170,178 157,181 C145,184 137,190 137,200 C139,218 145,234 149,250 C152,264 153,274 153,284 C153,298 151,310 148,324 C143,338 140,350 141,366 C160,382 184,382 200,390 C216,382 240,382 259,366 C260,350 257,338 252,324 C249,310 247,298 247,284 C247,274 248,264 251,250 C255,234 261,218 263,200 C263,190 255,184 243,181 C230,178 219,174 218,165 L218,140 Z`;
   const FACE = `M148,86 C146,48 168,30 200,30 C232,30 254,48 252,86 C252,108 244,126 230,139 C220,148 210,152 200,152 C190,152 180,148 170,139 C156,126 148,108 148,86 Z`;
-  const T_ARM = "translate(142 202) rotate(14)", T_LEG = "translate(171 352) rotate(2.5)";
+  const T_ARM = "translate(142 206) rotate(14)", T_LEG = "translate(171 352) rotate(2.5)";
   const MIR = s => s ? `<g transform="matrix(-1 0 0 1 400 0)">${s}</g>` : "";
   const armG = s => s ? `<g transform="${T_ARM}">${s}</g>` : "", legG = s => s ? `<g transform="${T_LEG}">${s}</g>` : "";
 
@@ -225,7 +225,7 @@
     skin: ["#fbdcc6", "#f3c5a3", "#dda37a", "#b87a52", "#8a5636"],
     hair: ["#6b4226", "#2e2530", "#b5552b", "#e7bd74", "#f08bb4", "#7d6fd6", "#5aa7c7"],
     eyes: ["#6b4a2e", "#3f7fb5", "#4b8a57", "#7a5bb5"],
-    base: ["#b9a7ee", "#8fd0cf", "#f6a9bf", "#f6cf8a", "#5b6480"]
+    base: ["#2f4a86", "#2f9a8f", "#d9534f", "#f2b84b", "#3b3f4c"]
   };
   const LOOK0 = { skin: LOOKS.skin[0], hair: LOOKS.hair[0], eyes: LOOKS.eyes[0], base: LOOKS.base[0] };
 
@@ -239,7 +239,7 @@
   // ---------- Dessin complet ----------
   // o : { view:'f'|'b', worn:[accessoires], look, hair, sel, crop, click:bool, behind, cls, label }
   function svg(o) {
-    const v = o.view || "f", L = { ...LOOK0, ...(o.look || {}) }, hs = HAIRS[o.hair] ? o.hair : "long", hc = hairCol(L.hair);
+    const v = o.view || "f", L = { ...LOOK0, ...(o.look || {}) }, hs = HAIRS[o.hair] ? o.hair : "rideau", hc = hairCol(L.hair);
     const skin = L.skin, ln = mix(skin, "#6b2f33", .55), sh = mix(skin, "#b8503f", .28), base = L.base;
     const tf = o.topFab || { fill: base, st: dk(base, .35) }, sf = o.shortFab || { fill: base, st: dk(base, .35) };
     const uid = "c" + v, worn = (o.worn || []).slice().sort((a, b) => (a.l || 5) - (b.l || 5));
@@ -270,20 +270,20 @@
     const topB = `M167,180 L177,178 C180,190 190,196 200,196 C210,196 220,190 223,178 L233,180 C234,200 244,214 256,224 C252,238 248,250 246,266 Q200,276 154,266 C152,250 148,238 144,224 C156,214 166,200 167,180Z`;
     const shorts = `M150,318 Q200,330 250,318 C256,338 260,350 259,366 C240,382 216,382 200,390 C184,382 160,382 141,366 C140,350 144,338 150,318Z`;
     const torsoDet = v === "f"
-      ? `<path d="M178,186 Q188,192 196,190 M222,186 Q212,192 204,190" fill="none" stroke="${sh}" stroke-width="2" stroke-linecap="round"/><path d="M200,282 V296" stroke="${sh}" stroke-width="1.6" stroke-linecap="round" opacity=".8"/><ellipse cx="200" cy="306" rx="2.2" ry="3.4" fill="${mix(skin, "#8a3f35", .5)}"/><path d="M185,150 Q200,166 215,150 L215,140 L185,140Z" fill="${sh}" opacity=".75"/>`
-      : `<path d="M200,182 C201,220 199,270 200,316" fill="none" stroke="${sh}" stroke-width="2.2" stroke-linecap="round"/><path d="M172,200 Q184,220 180,240 M228,200 Q216,220 220,240" fill="none" stroke="${sh}" stroke-width="2" stroke-linecap="round"/>`;
+      ? `<g fill="none" stroke="${sh}" stroke-linecap="round"><path d="M160,214 C168,232 186,236 198,228 M240,214 C232,232 214,236 202,228" stroke-width="2.3"/><path d="M200,198 V300" stroke-width="1.7" opacity=".75"/><path d="M180,240 C176,262 176,288 182,312 M220,240 C224,262 224,288 218,312" stroke-width="1.8" opacity=".7"/><path d="M184,256 Q192,260 198,257 M216,256 Q208,260 202,257 M184,276 Q192,280 198,277 M216,276 Q208,280 202,277 M186,295 Q193,298 198,296 M214,295 Q207,298 202,296" stroke-width="1.8" opacity=".8"/><path d="M168,300 Q180,316 190,326 M232,300 Q220,316 210,326" stroke-width="1.8" opacity=".6"/><path d="M182,150 Q200,170 218,150" stroke-width="1.6" opacity=".55"/><path d="M192,182 Q200,186 208,182" stroke-width="1.6" opacity=".6"/></g><circle cx="174" cy="226" r="2.2" fill="${mix(skin, "#a2584a", .45)}"/><circle cx="226" cy="226" r="2.2" fill="${mix(skin, "#a2584a", .45)}"/><ellipse cx="200" cy="309" rx="2" ry="3" fill="${mix(skin, "#8a3f35", .5)}"/><path d="M182,150 Q200,168 218,150 L218,140 L182,140Z" fill="${sh}" opacity=".6"/>`
+      : `<path d="M200,182 C201,220 199,270 200,316" fill="none" stroke="${sh}" stroke-width="2.2" stroke-linecap="round"/><path d="M168,198 Q184,222 180,246 M232,198 Q216,222 220,246 M176,284 Q200,292 224,284" fill="none" stroke="${sh}" stroke-width="2" stroke-linecap="round"/>`;
     const baseTop = `<path d="${v === "f" ? topF : topB}" fill="${tf.fill}" stroke="${tf.st}" stroke-width="1.7" stroke-linejoin="round"/>` + (v === "f" ? `<path d="M156,258 Q200,268 244,258" fill="none" stroke="#fff" stroke-width="3" opacity=".45"/>` + (o.topPrint ? `<g transform="translate(200 236)">${o.topPrint}</g>` : "") : "");
-    const baseSh = `<path d="${shorts}" fill="${sf.fill}"/><path d="M141,366 C140,350 144,338 150,318 Q200,330 250,318 C256,338 260,350 259,366 M194,386 L200,390 L206,386" fill="none" stroke="${sf.st}" stroke-width="1.7" stroke-linejoin="round"/><path d="M151,325 Q200,337 249,325" fill="none" stroke="#fff" stroke-width="3" opacity=".45"/>` + (v === "f" ? `<path d="M200,336 V388" stroke="${sf.st}" stroke-width="1.2" opacity=".5"/>` + (o.shortPrint ? `<g transform="translate(168 353) scale(.72)">${o.shortPrint}</g>` : "") : `<path d="M200,332 V388 M158,374 Q180,386 198,376 M242,374 Q220,386 202,376" stroke="${sf.st}" stroke-width="1.3" fill="none" opacity=".6"/>` + (o.shortPrint ? `<g transform="translate(228 350) scale(.72)">${o.shortPrint}</g>` : ""));
+    const baseSh = `<path d="${shorts}" fill="${sf.fill}"/><path d="M141,366 C140,350 144,338 150,318 Q200,330 250,318 C256,338 260,350 259,366 M194,386 L200,390 L206,386" fill="none" stroke="${sf.st}" stroke-width="1.7" stroke-linejoin="round"/><path d="M151,325 Q200,337 249,325" fill="none" stroke="#fff" stroke-width="3" opacity=".45"/>` + (v === "f" ? `<path d="M151,326 Q200,338 249,326 L250,334 Q200,346 150,334Z" fill="${dk(sf.fill, .3)}" opacity=".85"/><path d="M188,346 Q200,352 200,366 Q200,352 212,346" fill="none" stroke="${sf.st}" stroke-width="1.4" opacity=".6"/>` + (o.shortPrint ? `<g transform="translate(168 353) scale(.72)">${o.shortPrint}</g>` : "") : `<path d="M200,332 V388 M158,374 Q180,386 198,376 M242,374 Q220,386 202,376" stroke="${sf.st}" stroke-width="1.3" fill="none" opacity=".6"/>` + (o.shortPrint ? `<g transform="translate(228 350) scale(.72)">${o.shortPrint}</g>` : ""));
     const TZ = v === "f" ? TOR_F : TOR_B;
-    const torso = `<path d="${TORSO}" fill="${skin}" ${S}/>${torsoDet}<path d="${TORSO}" fill="url(#gTorso)"/>${armBack}${MIR(armBack)}${worn.some(w => w.noTop || w.s === "haut" || w.s === "robe") ? "" : baseTop}${worn.some(w => w.s === "robe") ? "" : baseSh}` + rects(TZ, uid + "T", 120, 160) + (o.sel ? selRects(TZ, TORSO, uid + "T", 120, 160) : "");
+    const torso = `<path d="${TORSO}" fill="${skin}" ${S}/>${torsoDet}<path d="${TORSO}" fill="url(#gTorso)"/>${armBack}${MIR(armBack)}${worn.some(w => w.s === "robe") ? "" : baseSh}` + rects(TZ, uid + "T", 120, 160) + (o.sel ? selRects(TZ, TORSO, uid + "T", 120, 160) : "");
     // --- tête ---
-    const eye = x => `<g class="eye"><ellipse cx="${x}" cy="102" rx="10.5" ry="13.5" fill="#fff"/><ellipse cx="${x}" cy="103" rx="8.6" ry="11.6" fill="${L.eyes}"/><ellipse cx="${x}" cy="105" rx="4.4" ry="6.4" fill="#1d1426"/><path d="M${x - 8},108 Q${x},116 ${x + 8},108 Q${x},119 ${x - 8},108Z" fill="${lt(L.eyes, .55)}" opacity=".85"/><circle cx="${x - 3}" cy="97.5" r="3.4" fill="#fff"/><circle cx="${x + 3.6}" cy="107" r="1.7" fill="#fff" opacity=".9"/><path d="M${x - 12},98 Q${x - 9},86.5 ${x},87 Q${x + 9},86.5 ${x + 12},98" fill="none" stroke="#2b1a24" stroke-width="3.2" stroke-linecap="round"/></g>`;
+    const eye = x => `<g class="eye"><ellipse cx="${x}" cy="103" rx="10.5" ry="12.5" fill="#fff"/><ellipse cx="${x}" cy="104" rx="8.6" ry="10.6" fill="${L.eyes}"/><ellipse cx="${x}" cy="105" rx="4.4" ry="6.4" fill="#1d1426"/><path d="M${x - 8},108 Q${x},116 ${x + 8},108 Q${x},119 ${x - 8},108Z" fill="${lt(L.eyes, .55)}" opacity=".85"/><circle cx="${x - 3}" cy="97.5" r="3.4" fill="#fff"/><circle cx="${x + 3.6}" cy="107" r="1.7" fill="#fff" opacity=".9"/><path d="M${x - 12},98 Q${x - 9},86.5 ${x},87 Q${x + 9},86.5 ${x + 12},98" fill="none" stroke="#2b1a24" stroke-width="2.4" stroke-linecap="round"/></g>`;
     const face = `<path d="M${145},92 C136,88 134,108 147,112Z M255,92 C264,88 266,108 253,112Z" fill="${skin}" ${S}/><path d="${FACE}" fill="${skin}" ${S}/>${o.click ? `<path d="${FACE}" ${tint("tete")}${att("tete")}>${ttl("tete")}</path>` : ""}
-      <g class="acc"><ellipse cx="163" cy="124" rx="14" ry="9" fill="url(#gBlush)"/><ellipse cx="237" cy="124" rx="14" ry="9" fill="url(#gBlush)"/>
+      <g class="acc"><ellipse cx="163" cy="124" rx="12" ry="7" fill="url(#gBlush)" opacity=".45"/><ellipse cx="237" cy="124" rx="12" ry="7" fill="url(#gBlush)" opacity=".45"/>
       ${eye(177)}<g transform="matrix(-1 0 0 1 400 0)">${eye(177)}</g>
-      <path d="M165,80 Q176,74 188,79 M235,80 Q224,74 212,79" fill="none" stroke="${dk(L.hair, .25)}" stroke-width="3" stroke-linecap="round"/>
+      <path d="M162,81 Q175,74 190,78 M238,81 Q225,74 210,78" fill="none" stroke="${dk(L.hair, .3)}" stroke-width="5" stroke-linecap="round"/>
       <path d="M198,119 Q200,122 203,119" fill="none" stroke="${mix(skin, "#a8473c", .6)}" stroke-width="2" stroke-linecap="round"/>
-      <path d="M188,130 Q200,143 212,130 Q200,135 188,130Z" fill="#c4485a" stroke="#8f2f42" stroke-width="1.8" stroke-linejoin="round"/></g>`;
+      <path d="M188,130 Q200,141 212,130 Q200,134 188,130Z" fill="#6e2a36" stroke="#5a1f2b" stroke-width="2" stroke-linejoin="round"/></g>`;
     const headSel = o.sel === "tete" ? `<path d="${FACE}" fill="#fff" fill-opacity=".2" stroke="#7c5cf0" stroke-width="4" class="acc"/>` : "";
     const head = v === "f"
       ? face + `<g class="${o.click ? "bz" : "acc"}"${o.click ? ' data-act="zone" data-z="tete"' : ""}>${BANGS[hs](hc)}</g>` + headSel + `<g class="acc">${list("head").map(x => x.s).join("")}</g>`
@@ -302,5 +302,63 @@
       <g class="${o.crop ? "" : "breathe"}">${under}${hairBack}${legFull(true)}${MIR(legFull(false))}${torso}<g class="acc">${body}</g>${armFull(true)}${MIR(armFull(false))}<g class="acc">${over}</g>${head}<g class="acc">${held}${worn.map(a => v === "f" ? a.top : a.topB).filter(Boolean).join("")}</g></g></svg>`;
   }
 
-  window.CORPS = { BANGS, hairCol, svg, DEFS, CROP, LOOKS, LOOK0, HAIRS, mix, dk, lt, starD, heartD, legSeg, armSeg, sleeve, handPath, footPath, at, LEG_O, LEG_I, ARM_O, ARM_I, FACE, TORSO };
+
+  // ---------- Coiffures de garçon (toutes construites pareil : volume derrière la tête + mèches devant) ----------
+  // volume derrière la tête : donne une silhouette ronde au-dessus et autour des oreilles
+  const MASS = (k = 0, low = 106) => `M${141 - k},100 C${128 - k},${42 - k} ${160 - k / 2},${6 - k} 200,${6 - k} C${240 + k / 2},${6 - k} ${272 + k},${42 - k} ${259 + k},100 C${258 + k},${low - 2} ${252},${low} 246,${low} L154,${low} C148,${low} ${142 - k},${low - 2} ${141 - k},100Z`;
+  const mass = (c, k, low) => HV(MASS(k, low), c);
+  // calotte de devant, dont le bord est une suite de mèches (points donnés de droite à gauche)
+  const front = (c, edge, top = 8, x0 = 144, x1 = 256) => {
+    let d = `M${x0},98 C${x0 - 10},${top + 34} ${162},${top} 200,${top} C${238},${top} ${x1 + 10},${top + 34} ${x1},98`;
+    for (let i = 0; i < edge.length; i++) { const [x, y] = edge[i], [px, py] = i ? edge[i - 1] : [x1, 98]; d += ` Q${(px + x) / 2 + (y > py ? 3 : -3)},${Math.min(py, y) + Math.abs(py - y) * .25} ${x},${y}`; }
+    return HV(d + ` L${x0},98Z`, c);
+  };
+  const strands = (c, edge, from = [200, 14]) => HL(edge.filter((p, i) => i % 2 === 0).map(([x, y]) => `M${from[0] + (x - 200) * .2},${from[1]} Q${(from[0] + x) / 2 + (x - 200) * .15},${(from[1] + y) / 2 - 6} ${x},${y - 6}`).join(" "), c);
+  const shine = (c, d = "M166,34 Q194,16 228,26") => HH(d, c);
+  const temple = (c, len = 100, w = 6) => H2(HV(`M148,74 C142,88 143,${len - 10} 146,${len} L${146 + w},${len - 6} C${150 + w},${len - 20} ${150 + w},88 ${156 + w},76Z`, c));
+  const fadeS = c => H2(`<path d="M145,96 C141,76 145,58 154,46 L162,84 Q152,88 145,96Z" fill="${c.c}" opacity=".5"/>`);
+  const curls = (c, L) => L.map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" ${c.s}/>`).join("") + L.map(([x, y, r]) => `<path d="M${x - r * .5},${y} a${r * .5},${r * .45} 0 1 1 ${r * .55},${r * .4}" ${c.l}/>`).join("");
+  const BACKM = c => HV("M138,98 C126,36 162,4 200,4 C238,4 274,36 262,98 C260,120 252,136 240,144 Q200,154 160,144 C148,136 140,120 138,98Z", c) + HL("M168,22 C158,70 160,110 166,142 M200,8 V150 M232,22 C242,70 240,110 234,142", c) + shine(c, "M152,60 Q176,30 206,28");
+  const E = {
+    court: [[252, 80], [244, 88], [238, 66], [226, 78], [216, 60], [204, 74], [192, 58], [180, 72], [170, 62], [160, 78], [152, 72], [148, 88]],
+    raie: [[254, 84], [246, 90], [242, 70], [230, 74], [222, 58], [208, 64], [196, 52], [182, 56], [172, 52], [162, 64], [152, 76], [148, 90]],
+    rideau: [[254, 92], [248, 100], [244, 80], [236, 88], [230, 66], [220, 76], [212, 58], [206, 66], [200, 48], [194, 66], [188, 58], [180, 76], [170, 66], [164, 88], [156, 80], [152, 100], [146, 92]],
+    anime: [[254, 88], [250, 102], [242, 76], [234, 104], [228, 70], [218, 102], [210, 66], [200, 100], [192, 66], [182, 98], [174, 70], [166, 96], [158, 76], [152, 98], [146, 86]],
+    degrade: [[250, 70], [244, 78], [238, 60], [230, 72], [222, 54], [212, 68], [202, 52], [192, 66], [182, 54], [172, 70], [164, 60], [156, 76], [150, 70]],
+    frange: [[254, 80], [248, 84], [240, 76], [230, 82], [220, 74], [210, 82], [200, 74], [190, 82], [180, 74], [170, 82], [160, 76], [150, 84], [146, 80]],
+    arriere: [[252, 66], [244, 54], [232, 46], [216, 42], [200, 40], [184, 42], [168, 46], [156, 54], [148, 66]],
+    meche: [[254, 80], [250, 92], [244, 70], [236, 84], [226, 62], [214, 80], [206, 64], [192, 88], [182, 74], [172, 98], [164, 86], [156, 104], [150, 90]],
+    ondule: [[254, 96], [248, 86], [240, 92], [234, 72], [222, 80], [214, 62], [202, 72], [194, 58], [184, 70], [172, 64], [164, 80], [154, 76], [148, 96]]
+  };
+  for (const k of Object.keys(E)) if (k !== "arriere") E[k] = E[k].map(([x, y]) => [x, Math.min(y - 8, x < 156 || x > 244 ? 92 : 99)]);
+  const STY = {
+    court: { f: c => mass(c, 2), fr: c => front(c, E.court) + strands(c, E.court) + temple(c, 102) + shine(c) },
+    raie: { f: c => mass(c, 3), fr: c => front(c, E.raie) + HL("M172,52 C176,36 186,20 198,12 M182,56 C202,44 226,40 248,52 M176,62 C200,54 230,56 250,68", c) + temple(c, 102) + shine(c, "M196,22 Q224,14 246,30") },
+    rideau: { f: c => mass(c, 4, 110), fr: c => front(c, E.rideau, 4) + strands(c, E.rideau, [200, 10]) + temple(c, 102, 7) + shine(c, "M160,34 Q186,14 216,18") },
+    houppe: { f: c => mass(c, 2), fr: c => fadeS(c) + front(c, E.court, 10) + HV("M154,66 C146,34 162,6 192,-6 C222,-16 254,0 254,30 C254,44 250,56 244,64 C230,52 208,46 188,52 C172,56 162,62 154,66Z", c) + HL("M166,40 C184,12 212,2 238,10 M168,54 C190,32 222,26 250,36", c) + shine(c, "M178,8 Q206,-6 234,2") },
+    degrade: { f: c => mass(c, -2), fr: c => fadeS(c) + front(c, E.degrade, 12, 150, 250) + strands(c, E.degrade) + shine(c, "M170,36 Q198,20 230,32") },
+    boucles: { f: c => mass(c, 4), fr: c => fadeS(c) + curls(c, [[156, 70, 11], [166, 52, 13], [184, 40, 14], [204, 36, 14], [224, 42, 14], [240, 56, 12], [248, 74, 10], [176, 62, 11], [196, 56, 12], [216, 58, 12], [234, 70, 10], [164, 80, 9]]) + temple(c, 102, 6) },
+    afrocourt: { f: c => curls(c, [[150, 60, 18], [168, 36, 20], [200, 24, 22], [232, 36, 20], [250, 60, 18], [140, 88, 14], [260, 88, 14]]) + mass(c, 10), fr: c => curls(c, [[158, 66, 12], [174, 50, 13], [194, 42, 13], [214, 44, 13], [232, 54, 12], [244, 70, 11], [184, 62, 10], [206, 60, 10], [226, 66, 10]]) },
+    milong: { f: c => mass(c, 6, 146) + H2(HV("M138,96 C130,120 132,146 142,160 L156,150 C150,132 150,112 152,96Z", c)), fr: c => front(c, E.ondule, 6) + strands(c, E.ondule) + H2(HV("M146,84 C136,102 136,126 142,146 L150,138 L154,146 C158,126 158,102 152,86Z", c)) + shine(c) },
+    anime: { f: c => mass(c, 4, 108), fr: c => front(c, E.anime, 6) + strands(c, E.anime, [200, 10]) + temple(c, 102, 7) + shine(c, "M162,36 Q190,16 222,22") },
+    arriere: { f: c => mass(c, 2, 106), fr: c => front(c, E.arriere, 6) + HL("M168,46 C170,30 178,18 188,12 M184,42 C186,28 192,16 200,10 M200,40 V10 M216,42 C214,28 208,16 200,10 M232,46 C230,30 222,18 212,12", c) + temple(c, 102, 6) + shine(c, "M176,26 Q200,14 226,24") },
+    frange: { f: c => mass(c, 2), fr: c => front(c, E.frange, 8) + strands(c, E.frange) + temple(c, 102, 6) + shine(c, "M164,40 Q200,20 238,40") },
+    meche: { f: c => mass(c, 3), fr: c => fadeS(c) + front(c, E.meche, 8) + HL("M240,20 C228,46 206,70 176,92 M222,14 C214,40 196,62 168,82 M206,12 C200,34 186,52 164,68", c) + shine(c, "M176,30 Q208,12 240,26") },
+    brosse: { f: c => mass(c, -2), fr: c => fadeS(c) + HV("M150,90 C146,62 148,30 156,6 L244,6 C252,30 254,62 250,90 C244,72 230,64 200,62 C170,64 156,72 150,90Z", c) + HL("M168,10 V60 M184,8 V62 M200,8 V62 M216,8 V62 M232,10 V60", c) + temple(c, 100, 5) },
+    rase: { f: () => "", fr: c => `<path d="M146,92 C140,44 166,14 200,14 C234,14 260,44 254,92 C248,72 236,60 200,58 C164,60 152,72 146,92Z" fill="${c.c}" opacity=".8"/>` + H2(`<path d="M146,90 C146,100 147,106 149,112" fill="none" stroke="${c.c}" stroke-width="5" opacity=".6" stroke-linecap="round"/>`) + `<g fill="${dk(c.c, .3)}" opacity=".35">${[[170, 34], [186, 26], [204, 24], [222, 28], [238, 40], [178, 48], [200, 42], [222, 46], [160, 54], [244, 56]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.6"/>`).join("")}</g>` },
+    topknot: { f: c => mass(c, 0), fr: c => fadeS(c) + front(c, E.arriere, 14) + HL("M176,46 L190,18 M200,42 V16 M224,46 L210,18", c) + HV("M180,8 C176,-20 224,-20 220,8 C220,20 180,20 180,8Z", c) + `<rect x="187" y="14" width="26" height="8" rx="4" fill="#2f2b3a"/>` + shine(c, "M188,-8 Q200,-16 212,-8") },
+    mulet: { f: c => mass(c, 2) + HV("M150,120 C146,140 150,160 160,172 L176,160 L186,174 L200,160 L214,174 L224,160 L240,172 C250,160 254,140 250,120Z", c), fr: c => fadeS(c) + front(c, E.court, 8) + strands(c, E.court) + shine(c) },
+    tresses: { f: c => mass(c, -2), fr: c => HV("M146,92 C140,44 166,14 200,14 C234,14 260,44 254,92 C248,72 236,60 200,58 C164,60 152,72 146,92Z", c) + [160, 176, 192, 208, 224, 240].map(x => HL(`M${x},${x < 200 ? 70 : 70} C${x + (x - 200) * .1},50 ${200 + (x - 200) * .5},24 200,16`, c)).join("") + [168, 184, 200, 216, 232].map(x => `<ellipse cx="${x}" cy="62" rx="5" ry="3" fill="${lt(c.c, .25)}" opacity=".6"/>`).join("") },
+    afro: { f: c => HAIRS.afro.f0(c), fr: c => BANGS.afro0(c) },
+    spiky: { f: c => HAIRS.spiky.f0(c), fr: c => BANGS.spiky0(c) },
+    mohawk: { f: c => HAIRS.mohawk.f0(c), fr: c => "" }
+  };
+  // les trois coiffures déjà prévues pour tout le monde sont gardées
+  HAIRS.afro.f0 = HAIRS.afro.f; HAIRS.spiky.f0 = HAIRS.spiky.f; HAIRS.mohawk.f0 = HAIRS.mohawk.f; BANGS.afro0 = BANGS.afro; BANGS.spiky0 = BANGS.spiky;
+  // anciens noms des coiffures de la première version
+  const ALIAS = { surfeur: "milong", bol: "frange" };
+  for (const [k, s] of Object.entries(STY)) { if (["afro", "spiky", "mohawk"].includes(k)) continue; HAIRS[k] = { f: s.f, b: c => BACKM(c) }; BANGS[k] = s.fr; }
+  for (const [o, k] of Object.entries(ALIAS)) { HAIRS[o] = HAIRS[k]; BANGS[o] = BANGS[k]; }
+  const BOY_HAIRS = Object.keys(STY);
+  window.CORPS = { BOY_HAIRS, BANGS, hairCol, svg, DEFS, CROP, LOOKS, LOOK0, HAIRS, mix, dk, lt, starD, heartD, legSeg, armSeg, sleeve, handPath, footPath, at, LEG_O, LEG_I, ARM_O, ARM_I, FACE, TORSO };
 })();
