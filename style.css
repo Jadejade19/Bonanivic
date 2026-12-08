@@ -236,3 +236,6 @@ a.chip{text-decoration:none}
 .fx-all summary{cursor:pointer;font-weight:800;margin-top:8px}
 .fx-mini .fx-eq{font-size:1.05rem;padding:8px}
 @media (prefers-color-scheme:dark){.fx-eq{background:#221d30;border-color:#4a3f5e}.fx-h{color:#cfc8e2}.fx-hide{background:#3a3020;color:#ffe0a0}}
+.fx-det .fx-mat{border-radius:0}
+.fx-par{font-size:2.1em;font-weight:300;line-height:1;vertical-align:middle;display:inline-block;transform:scaleX(.7)}.fx-bin{display:inline-flex;align-items:center}
+.fx-bin{margin-right:.25em}
