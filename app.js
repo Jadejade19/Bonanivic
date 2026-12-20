@@ -16,17 +16,21 @@ P.ents.forEach(e => {
 });
 // ---------- Maths : un « élément » du cours (définition, proposition, théorème, remarque…) et ses questions ----------
 const MIT = Object.fromEntries(MX.items.map(o => [o.id, o])), MCH = Object.fromEntries(MX.chapters.map(c => [c.n, c]));
-const MQ_ORDER = { n: 0, t: 1, c: 2, h: 3, x: 4 };
-const addMQ = (o, m) => { const q = { id: m.id, e: o.id, m, i: 0, f: 100 + o.ch, c: "maths", clk: 1, pic: "", kd: o.k, qt: m.y }; QS.push(q); (QBY[o.id] ||= []).push(q);
+const MQ_ORDER = { n: 0, t: 1, c: 2, h: 3, x: 4, e: 5, r: 6, H: 7 };
+const addMQ = (o, m) => { const q = { id: m.id, e: o.id, m, i: 0, f: 100 + o.ch, c: "maths", clk: 1, pic: "", kd: o.k, qt: m.y, old: MQ_OLD.has(m.y) }; QS.push(q); (QBY[o.id] ||= []).push(q);
   const sk = q.f + "|" + (o.sec || ""); (SECT[sk] ||= { k: sk, t: o.sec || MCH[o.ch].t, f: q.f, ids: [] }).ids.push(q.id); };
-// « Nom du résultat » et « Mot caché » (les questions « Ligne cachée » et « Énoncé complet », dont les réponses étaient des morceaux d'image, sont retirées)
-MX.qs.forEach(m => { const o = MIT[m.it]; if (o && (m.y === "n" || m.y === "t")) addMQ(o, m); });
+// les « anciennes questions » (« Nom du résultat », « Mot caché », « Énoncé complet », « Ligne cachée », anciennes « Hypothèses ») :
+// gardées avec leur identifiant (la progression reste la même), proposées seulement si on les coche dans « Type de question »
+const MQ_OLD = new Set(["n", "t", "e", "r", "H"]);
+MX.qs.forEach(m => { const o = MIT[m.it]; if (o) addMQ(o, m); });
+(window.THYP || []).forEach(h => { const o = MIT[h.it]; if (!o) return; const g = h.h, d = []; h.f.forEach(([i, t]) => { const v = g.slice(); if (i < 0) v.push(t); else v[i] = t; d.push(v); }); if (g.length > 1) g.forEach((_, i) => d.push(g.filter((x, j) => j !== i)));
+  addMQ(o, { id: "mh-" + o.id, it: o.id, y: "H", g, d, nf: h.f.length, c: h.c }); });
 // les QCM écrits d'après le cours (maths-qcm.js) : pour chaque théorème, proposition, corollaire…
 //   « Résultat caché » : on montre les hypothèses et le nom du résultat, il faut trouver la conclusion ;
 //   « Hypothèses cachées » : on montre la conclusion, il faut trouver toutes les hypothèses ;
 //   et pour les exemples du cours : l'énoncé de l'exemple, il faut trouver la réponse.
 { const Q = window.MQCM || { R: [], X: [] };
-  Q.R.forEach(r => { const o = MIT[r.it]; if (!o) return; addMQ(o, { id: "mc-" + o.id, it: o.id, y: "c", r }); if (r.h.length && r.dh.length >= 3) addMQ(o, { id: "mh-" + o.id, it: o.id, y: "h", r }); });
+  Q.R.forEach(r => { const o = MIT[r.it]; if (!o) return; addMQ(o, { id: "mc-" + o.id, it: o.id, y: "c", r }); if (r.h.length && r.dh.length >= 3) addMQ(o, { id: "mk-" + o.id, it: o.id, y: "h", r }); });
   Q.X.forEach(x => { const o = MIT[x.it]; if (o) addMQ(o, { id: "mx-" + o.id, it: o.id, y: "x", x }); }); }
 for (const id in MIT) if (QBY[id]) QBY[id].sort((a, b) => MQ_ORDER[a.m.y] - MQ_ORDER[b.m.y] || (a.m.j || 0) - (b.m.j || 0)).forEach((q, i) => { q.i = i; });
 // ---------- SI : chaque cours (pages en images) et ses QCM, une ou plusieurs questions par notion, avec la page du cours où se trouve chacune ----------
@@ -57,7 +61,7 @@ const CAT_LABEL = { physique: "Physique", chimie: "Chimie", maths: "Maths", si: 
 const THEMES = [...new Set(P.fiches.map(f => f.th))];
 const PIC = { bulldozer: "🚜", calc: "🧮" }, PIC_LABEL = { bulldozer: "Basique et transversal", calc: "Calcul à la main, sans calculatrice" };
 const MKINDS = ["Définition", "Proposition", "Théorème", "Corollaire", "Remarque", "Autre"], mKind = k => MKINDS.includes(k) && k !== "Autre" ? k : "Autre";
-const MQT = { n: "Nom du résultat", t: "Mot caché", c: "Résultat caché", h: "Hypothèses cachées", x: "Exemples" };
+const MQT = { c: "Résultat caché", h: "Hypothèses cachées", x: "Exemples", n: "Ancienne : nom du résultat", t: "Ancienne : mot caché", e: "Ancienne : énoncé complet", r: "Ancienne : ligne cachée", H: "Ancienne : hypothèses" };
 const CLOCK = n => `<span class="clocks" title="Temps estimé : ${n} horloge${n > 1 ? "s" : ""} sur 4" aria-label="${n} horloge${n > 1 ? "s" : ""} sur 4">${[1, 2, 3, 4].map(i => `<i class="${i <= n ? "on" : ""}"></i>`).join("")}</span>`;
 const pageNo = pn => pn - 5; // numéro imprimé en bas de page du cahier
 const pageImg = pn => `phys/p/${pn}.png`;
@@ -141,11 +145,13 @@ const filt = tab => { const F = SET.filt[tab] ||= F0(); for (const k in F0()) if
 // dans l'onglet « Tout » : un choix propre aux maths (type de résultat, de question) écarte la physique-chimie, et inversement (durée, pictogramme), sauf si les deux matières ont un choix
 const inFilters = (q, F) => { const pf = F.clk.length || F.pic, mf = F.kd.length || F.qt.length, sf = F.sg.length;
   return (!F.fiches.length || F.fiches.includes(q.f))
-  && (q.c === "si" ? !((pf || mf) && !sf) && (!sf || F.sg.includes(q.sg))
-    : q.c === "maths" ? !((pf || sf) && !mf) && (!F.kd.length || F.kd.includes(mKind(q.kd))) && (!F.qt.length || F.qt.includes(q.qt)) : !((mf || sf) && !pf) && (!F.clk.length || F.clk.includes(q.clk)) && (!F.pic || q.pic === F.pic)); };
+  && (q.c === "si" ? !((pf || mf) && !sf) && (sf ? F.sg.includes(q.sg) : q.sg === "cle")
+    : q.c === "maths" ? !((pf || sf) && !mf) && (!F.kd.length || F.kd.includes(mKind(q.kd))) && (F.qt.length ? F.qt.includes(q.qt) : !q.old) : !((mf || sf) && !pf) && (!F.clk.length || F.clk.includes(q.clk)) && (!F.pic || q.pic === F.pic)); };
 function questionsOf(tab, filtOn = true) {
   const t = TABS.find(x => x.id === tab), F = filtOn && t ? filt(t.id) : null;
-  return QS.filter(q => (!t || !t.cat || q.c === t.cat) && (!F || inFilters(q, F)));
+  // les anciennes questions de maths et « Le reste » des cours de SI : seulement si on les a cochés
+  const oldOk = q => q.old ? !!t && filt(t.id).qt.includes(q.qt) : q.sg === "reste" ? !!t && filt(t.id).sg.includes("reste") : true;
+  return QS.filter(q => (!t || !t.cat || q.c === t.cat) && oldOk(q) && (!F || inFilters(q, F)));
 }
 const nFilt = tab => { const F = filt(tab); return F.fiches.length + F.clk.length + (F.pic ? 1 : 0) + F.kd.length + F.qt.length + F.sg.length; };
 const koTimes = q => { const p = PROG[q.id]; return p ? Math.max(0, (p.n || 0) - (p.ok || 0)) : 0; };
@@ -669,7 +675,7 @@ function viewTab(tab) {
   const gOf = f => f.si ? "SI" : f.maths ? "Maths" : f.th;
   const groups = [...THEMES.filter(th => fiches.some(f => !f.maths && !f.si && f.th === th)), ...(fiches.some(f => f.maths) ? ["Maths"] : []), ...(fiches.some(f => f.si) ? ["SI"] : [])];
   const fchips = groups.map(th => `<div class="throw"><span class="small">${esc(th)}</span><div class="chips">${fiches.filter(f => gOf(f) === th).map(f => `<button data-act="fSel" data-tab="${t.id}" data-n="${f.n}" class="${F.fiches.includes(f.n) ? "on" : ""}" title="${esc(f.t)}">${fl(f)}</button>`).join("")}</div></div>`).join("");
-  const nClk = c => all.filter(q => q.clk === c && q.sub).length, nSg = k => all.filter(q => q.sg === k).length, nKd = k => all.filter(q => q.c === "maths" && mKind(q.kd) === k).length, nQt = k => all.filter(q => q.qt === k).length;
+  const nClk = c => all.filter(q => q.clk === c && q.sub).length, nSg = k => QS.filter(q => (!cat || q.c === cat) && q.sg === k).length, nKd = k => all.filter(q => q.c === "maths" && mKind(q.kd) === k).length, nQt = k => QS.filter(q => (!cat || q.c === cat) && q.qt === k).length;
   const sum = [nf ? plural(nf, cat === "maths" ? "chapitre" : cat === "si" ? "cours" : "fiche", cat === "si" ? "cours" : "") : cat === "maths" ? "tous les chapitres" : cat === "si" ? "tous les cours" : "toutes les fiches", ...F.clk.slice().sort().map(c => c + "⏱"), F.pic ? PIC[F.pic] : "", ...F.kd, ...F.qt.map(k => MQT[k]), ...F.sg.map(k => SG[k])].filter(Boolean).join(" · ");
   const koN = x => list.filter(q => koTimes(q) >= x).length;
   const label = t.id === "g" ? "tout (physique, chimie, maths et SI)" : "toute la " + t.label.toLowerCase().replace("maths", "matière : maths").replace(/^si$/, "matière : SI");
@@ -677,7 +683,7 @@ function viewTab(tab) {
   ${resumeBanner()}${t.id === "g" ? `<div id="offcard"></div>` : ""}${msg ? `<div class="card small">${esc(msg)}</div>` : ""}
   ${revTools()}<section class="card"><h2>${t.id === "g" ? "Tout réviser" : t.label}</h2>
     <p class="big">${s.done} questions sur ${s.total} faites, ${s.ok} réussies, ${s.ko} échouées</p>${progressBlock(s)}
-    ${list.length !== all.length ? `<p class="small">Avec tes choix : ${list.length} questions sur ${all.length}. <button class="linkbtn" data-act="fClear" data-tab="${t.id}">Tout remettre</button></p>` : ""}</section>
+    ${list.length !== all.length ? `<p class="small">Avec tes choix : ${list.length} questions sur ${all.length}. <button class="linkbtn" data-act="fClear" data-tab="${t.id}">Tout remettre</button></p>${hasM && !F.qt.some(k => MQ_OLD.has(k)) && QS.some(q => q.old && (!cat || q.c === cat) && inFilters(q, { ...F, qt: [...MQ_OLD] })) && list.filter(q => q.c === "maths").length < 5 ? `<p class="small">Pour ces choix, il existe aussi des anciennes questions de maths : coche-les dans « Anciennes questions » pour les avoir.</p>` : ""}` : ""}</section>
   <div class="actions"><button class="btn primary grow" data-act="rndAll" data-tab="${t.id}">🎲 ${t.id === "g" ? "Tout" : t.id === "si" ? "Toute la SI" : "Tout " + t.label.toLowerCase()} au hasard, sans tri</button></div>
   <details class="card fold" id="filt" ${OPENS.filt ? "open" : ""}><summary>🎯 Choisir : ${cat === "maths" ? "chapitres, type de résultat, type de question" : cat === "si" ? "cours, « Synthèse / À retenir » ou « Le reste »" : cat ? "fiches, durée, type" : "fiches, chapitres, cours, durée, type"} <span class="small">${esc(sum)}</span></summary>
     <p class="small">Rien de coché = tout. Coche un ou plusieurs éléments pour ne réviser qu'eux. Tes choix restent dans cet onglet et se combinent avec les cases ci-dessous (échecs, pas encore interrogées…).</p>
@@ -689,10 +695,13 @@ function viewTab(tab) {
     ${hasM ? `<h3 class="th">Type de résultat${cat ? "" : " · maths"}</h3>
     <div class="chips">${MKINDS.map(k => `<button data-act="kSel" data-tab="${t.id}" data-k="${k}" class="${F.kd.includes(k) ? "on" : ""}">${k === "Autre" ? "Méthodes, notations…" : k + "s"} <span class="small">${nKd(k)}</span></button>`).join("")}</div>
     <h3 class="th">Type de question${cat ? "" : " · maths"}</h3>
-    <div class="chips">${Object.entries(MQT).map(([k, l]) => `<button data-act="qSel" data-tab="${t.id}" data-k="${k}" class="${F.qt.includes(k) ? "on" : ""}">${l} <span class="small">${nQt(k)}</span></button>`).join("")}</div>` : ""}
+    <div class="chips">${Object.entries(MQT).filter(([k]) => !MQ_OLD.has(k)).map(([k, l]) => `<button data-act="qSel" data-tab="${t.id}" data-k="${k}" class="${F.qt.includes(k) ? "on" : ""}">${l} <span class="small">${nQt(k)}</span></button>`).join("")}</div>
+    <h3 class="th">Anciennes questions${cat ? "" : " · maths"}</h3>
+    <div class="chips">${Object.entries(MQT).filter(([k]) => MQ_OLD.has(k)).map(([k, l]) => `<button data-act="qSel" data-tab="${t.id}" data-k="${k}" class="${F.qt.includes(k) ? "on" : ""}">${l.replace("Ancienne : ", "")} <span class="small">${nQt(k)}</span></button>`).join("")}</div>
+    <p class="small">Les questions des versions précédentes de l'appli (ta progression y est gardée). Elles ne sont posées que si tu les coches. Rien de coché en « Type de question » = résultat caché, hypothèses cachées et exemples, sans les anciennes.</p>` : ""}
     ${hasS ? `<h3 class="th">Partie du cours${cat ? "" : " · SI"}</h3>
     <div class="chips">${Object.entries(SG).map(([k, l]) => `<button data-act="sgSel" data-tab="${t.id}" data-k="${k}" class="${F.sg.includes(k) ? "on" : ""}">${k === "cle" ? "⭐ " : "📚 "}${l} <span class="small">${nSg(k)}</span></button>`).join("")}</div>
-    <p class="small">« Synthèse / À retenir » : les encadrés du cours à connaître par cœur. « Le reste » : tout le reste du cours. Rien de coché = les deux.</p>` : ""}</details>
+    <p class="small">« Synthèse / À retenir » : les encadrés du cours à connaître par cœur. « Le reste » : tout le reste du cours, posé seulement si tu le coches. Rien de coché = « Synthèse / À retenir » seulement.</p>` : ""}</details>
   <section class="card"><b>Ordre des questions</b>
     <div class="chips">${[["ent", cat === "maths" ? "Élément par élément : toutes les questions d'une définition, d'un théorème… à la suite" : cat === "si" ? "Notion par notion" : "Entraînement complet : a), b), c)… dans l'ordre"], ["rnd", "Questions au hasard"]].map(([k, l]) => `<button data-act="oSel" data-k="${k}" class="${SET.order === k ? "on" : ""}">${l}</button>`).join("")}</div></section>
   <div class="pools">${pool("ko")}${pool("todo")}${pool("ok")}</div>
@@ -808,6 +817,23 @@ function startSession(tab, pool, ids, label) {
   if (location.hash === "#/quiz") { render(); window.scrollTo(0, 0); } else location.hash = "#/quiz";
 }
 // les 4 choix : la bonne réponse et 3 autres réponses du cahier (ou les choix ⓐ ⓑ ⓒ du cahier)
+// anciennes questions en images : 4 morceaux d'image différents, ni vides ni minuscules, de taille voisine de la bonne réponse
+const rowOk = r => r && r[2] - r[0] > 24 && r[3] - r[1] > 10;
+function oldCrops(o, m) {
+  const g = o.rows[m.j], gw = g[2] - g[0], gh = g[3] - g[1], seen = new Set([o.id + ":" + m.j]), out = [{ t: "crop", it: o.id, j: m.j, ok: true }];
+  const near = r => { const h = r[3] - r[1], w = r[2] - r[0]; return h >= gh * 0.5 && h <= gh * 2 && w >= gw * 0.3; };
+  const take = L => { for (const [it, j] of shuffle(L)) { if (out.length === 4) return; const x = MIT[it], r = x && x.rows[j], k = it + ":" + j; if (!rowOk(r) || seen.has(k) || (it === o.id && j === m.j)) continue; seen.add(k); out.push({ t: "crop", it, j, ok: false }); } };
+  take(m.d.filter(([it, j]) => MIT[it] && near(MIT[it].rows[j] || [0, 0, 0, 0])));
+  if (out.length < 4) take(MX.items.filter(x => x.ch === o.ch).flatMap(x => x.rows.map((r, j) => [x.id, j])).filter(([it, j]) => near(MIT[it].rows[j])));
+  if (out.length < 4) take(m.d);
+  return shuffle(out);
+}
+function oldBodies(o, m) {
+  const seen = new Set([o.id]), out = [{ t: "body", it: o.id, ok: true }], okB = x => x && x.h - (x.rows[x.hb] ? x.rows[x.hb][3] : 0) > 14;
+  const take = L => { for (const it of shuffle(L)) { if (out.length === 4) return; if (seen.has(it) || !okB(MIT[it])) continue; seen.add(it); out.push({ t: "body", it, ok: false }); } };
+  take(m.d); if (out.length < 4) take(MX.items.filter(x => x.ch === o.ch && x.k === o.k).map(x => x.id)); if (out.length < 4) take(MX.items.filter(x => x.ch === o.ch).map(x => x.id));
+  return shuffle(out);
+}
 function buildOpts(q) {
   // toujours 4 réponses différentes : la bonne et 3 fausses, sans doublon (même à une majuscule ou un accent près)
   const four = (t, good, bad) => { const k = v => norm([].concat(v).join("|")).replace(/\s+/g, " ").trim(), seen = new Set([k(good)]), out = [{ t, v: good, ok: true }];
@@ -819,6 +845,9 @@ function buildOpts(q) {
     if (m.y === "h") return four("tl", m.r.h, m.r.dh);
     if (m.y === "x") return four("tl", [m.x.a], m.x.d.map(v => [v]));
     if (m.y === "n" || m.y === "t") { const good = m.y === "n" ? o.nm : o.terms[m.j].t; return four("txt", good, m.d); }
+    if (m.y === "H") return four("hl", m.g, m.d);
+    if (m.y === "r") return oldCrops(o, m);
+    if (m.y === "e") return oldBodies(o, m);
   }
   const s = q.sub;
   if (s.k === "letter") {
@@ -838,7 +867,7 @@ function tx(s) {
   TXC.set(s, h); return h;
 }
 const cmLines = (L, cls = "") => L.length === 1 ? `<span class="cm ${cls}">${tx(L[0])}</span>` : `<ul class="cm cml ${cls}">${L.map(l => `<li>${tx(l)}</li>`).join("")}</ul>`;
-const optHtml = o => o.t === "tl" ? cmLines(o.v) : o.t === "hl" ? `<span class="otxt hl">${o.v.map(x => "• " + esc(x)).join("<br>")}</span>` : o.t === "let" ? `<span class="lets">${letters(o.v)}</span>` : o.t === "txt" ? `<span class="otxt">${esc(o.v)}</span>` : o.t === "crop" ? mCrop(MIT[o.it], MIT[o.it].rows[o.j]) : o.t === "body" ? mCrop(MIT[o.it], mBody(MIT[o.it]), 2, 1) : `<img class="oimg" src="${o.src}" alt="Proposition" loading="lazy">`;
+const optHtml = o => o.t === "tl" ? cmLines(o.v) : o.t === "hl" ? `<span class="otxt hl">${o.v.map(x => "• " + esc(x)).join("<br>")}</span>` : o.t === "let" ? `<span class="lets">${letters(o.v)}</span>` : o.t === "txt" ? `<span class="otxt">${esc(o.v)}</span>` : o.t === "crop" ? mCrop(MIT[o.it], MIT[o.it].rows[o.j], 1, 2.6) : o.t === "body" ? mCrop(MIT[o.it], mBody(MIT[o.it]), 1, 1.6) : `<img class="oimg" src="${o.src}" alt="Proposition" loading="lazy">`;
 // ce qui change entre une question du cahier de physique-chimie et une question de maths
 function qParts(q, ans) {
   if (q.s) { // SI : la notion n'est donnée qu'après la réponse (son nom donnerait parfois la réponse)
@@ -852,12 +881,15 @@ function qParts(q, ans) {
     let fig = "", ask = "", box = "";
     if (m.y === "n") { fig = mFig(o, done ? [] : [[...hb, `${o.k}${o.num ? " " + o.num : ""} ( … ? … )`]], done ? [hb] : []); ask = "Quel est le nom de ce résultat ?"; box = `<b>${esc(mTitle(o))}</b>`; }
     else if (m.y === "t") { const tt = norm(o.terms[m.j].t), B = o.terms.filter(x => norm(x.t) === tt).map(x => x.b); fig = mFig(o, done ? [] : B.map(b => [...b, "?"]), done ? B : []); ask = "Quel est le mot (ou groupe de mots) caché ?"; box = `<b>« ${esc(o.terms[m.j].t)} »</b>`; }
-    else if (m.y === "c") { const r = m.r; fig = `<div class="cmq"><b>Hypothèses</b>${cmLines(r.h.length ? r.h : ["(aucune hypothèse particulière)"])}<b>Conclusion</b><span class="cmhide">?</span></div>`;
-      ask = "Quelle est la conclusion de ce résultat ?"; box = `${cmLines(r.c)}${done ? mFig(o) : ""}`; }
+    else if (m.y === "c") { const r = m.r, dz = o.k === "Définition", mz = o.k === "Méthode"; fig = `<div class="cmq"><b>${dz ? "Cadre" : mz ? "Objectif" : "Hypothèses"}</b>${cmLines(r.h.length ? r.h : ["(aucune hypothèse particulière)"])}<b>${dz ? "Définition" : mz ? "Méthode" : "Conclusion"}</b><span class="cmhide">?</span></div>`;
+      ask = dz ? "Que dit exactement cette définition ?" : mz ? "Quelle est la méthode du cours ?" : "Quelle est la conclusion de ce résultat ?"; box = `${cmLines(r.c)}${done ? mFig(o) : ""}`; }
+    else if (m.y === "r") { const r = o.rows[m.j]; fig = mFig(o, done ? [] : [[...r, "Quelle ligne manque ?"]], done ? [r] : []); ask = "Quelle est la ligne cachée ?"; box = mCrop(o, r); }
+    else if (m.y === "e") { fig = `<div class="ename">${esc(mTitle(o))}</div>`; ask = "Quel est l'énoncé du cours ?"; box = mFig(o); }
+    else if (m.y === "H") { fig = `<div class="ename">${esc(mTitle(o))}</div><p><b>Conclusion :</b> ${esc(m.c)}</p>`; ask = "Quelles sont les hypothèses de ce théorème ?"; box = `<ul class="hyps">${m.g.map(x => `<li>${esc(x)}</li>`).join("")}</ul>${done ? mFig(o) : ""}`; }
     else if (m.y === "h") { const r = m.r; fig = `<div class="cmq"><b>Hypothèses</b><span class="cmhide">?</span><b>Conclusion</b>${cmLines(r.c)}</div>`;
       ask = "Quelles sont toutes les hypothèses de ce résultat ?"; box = `${cmLines(r.h)}${done ? mFig(o) : ""}`; }
     else if (m.y === "x") { fig = `<div class="cmq">${cmLines(m.x.q)}</div>`; ask = "Quelle est la réponse ?"; box = `${cmLines([m.x.a])}${done ? mFig(o) : ""}`; }
-    return { tag: `Maths · Ch. ${o.ch} · ${esc(c.t)}`, title: `<b>${esc(m.y === "n" ? "Résultat à reconnaître" : mTitle(o))}</b>${o.sec ? ` · <span class="small">${esc(o.sec)}${o.sub ? " · " + esc(o.sub) : ""}</span>` : ""}`,
+    return { tag: `Maths · Ch. ${o.ch} · ${esc(c.t)}`, title: `<b>${esc(m.y === "e" ? o.k : m.y === "n" ? "Résultat à reconnaître" : mTitle(o))}</b>${o.sec ? ` · <span class="small">${esc(o.sec)}${o.sub ? " · " + esc(o.sub) : ""}</span>` : ""}`,
       intro: "", fig, qtext: ask, hint: "Quelle est la réponse du cours ?", ansT: "Réponse du cours", ans: box,
       more: `${mExtras(o, true)}<details class="corr"><summary>Fiche complète : les pages du cours</summary><p class="small">${o.pages.length > 1 ? "Les pages" : "La page"} du chapitre où se trouve ce résultat. Touche une page pour l'agrandir.</p>${mPagesHtml(o)}<p><a href="#/mi/${o.id}">Revoir cet élément du cours ›</a> · <a href="#/ch/${o.ch}">Tout le chapitre ›</a></p></details>` };
   }
@@ -1522,7 +1554,7 @@ const ACT = {
   redoKo: () => startSession(SESSION.tab, "ko", shuffle(SESSION.wrong.slice()), "Erreurs de la série"),
   flag: () => { const id = SESSION.ids[SESSION.pos]; if (FLAGS[id]) delete FLAGS[id]; else FLAGS[id] = Date.now(); save(K_FLAG, FLAGS); render(); toast(FLAGS[id] ? "Question signalée : retrouve-la dans Réglages." : "Signalement retiré."); },
   ficheQuiz: el => { const n = Number(el.dataset.f), f = FICHE[n], L = ficheQs(n); if (!L.length) return; let ids = orderIds(L); if (SET.len < 100) ids = ids.slice(0, SET.len); startSession(f.si ? "si" : f.maths ? "maths" : f.chimie ? "chimie" : "physique", "todo", ids, f.si ? `SI · ${siCh(SDOC[f.d])} · ${f.t}` : f.maths ? `Maths · chapitre ${f.ch} · ${f.t}` : `Fiche ${n} · ${f.t}`); },
-  entQuiz: el => { const id = el.dataset.e, L = QBY[id] || []; if (!L.length) return; startSession(SIQ[id] ? "si" : MIT[id] ? "maths" : FICHE[ENT[id].f].chimie ? "chimie" : "physique", "todo", L.slice().sort((a, b) => a.i - b.i).map(q => q.id), SIQ[id] ? "SI · une notion" : MIT[id] ? mTitle(MIT[id]) : `Entraînement ${id}`); },
+  entQuiz: el => { const id = el.dataset.e, L0 = QBY[id] || [], L = L0.some(q => !q.old) ? L0.filter(q => !q.old) : L0; if (!L.length) return; startSession(SIQ[id] ? "si" : MIT[id] ? "maths" : FICHE[ENT[id].f].chimie ? "chimie" : "physique", "todo", L.slice().sort((a, b) => a.i - b.i).map(q => q.id), SIQ[id] ? "SI · une notion" : MIT[id] ? mTitle(MIT[id]) : `Entraînement ${id}`); },
   reveal: () => { const S = SESSION; if (!S || S.revealed) return; S.revealed = true; saveSession(); render(); document.querySelector(".popts")?.scrollIntoView({ behavior: "smooth", block: "nearest" }); },
   fSel: el => { const F = filt(el.dataset.tab), n = Number(el.dataset.n); F.fiches = F.fiches.includes(n) ? F.fiches.filter(x => x !== n) : [...F.fiches, n]; save(K_SET, SET); OPENS.filt = true; render(); },
   fAll: el => { filt(el.dataset.tab).fiches = []; save(K_SET, SET); render(); },
