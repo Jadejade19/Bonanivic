@@ -29,16 +29,17 @@ MX.qs.forEach(m => { const o = MIT[m.it]; if (o && (m.y === "n" || m.y === "t"))
   Q.R.forEach(r => { const o = MIT[r.it]; if (!o) return; addMQ(o, { id: "mc-" + o.id, it: o.id, y: "c", r }); if (r.h.length && r.dh.length >= 3) addMQ(o, { id: "mh-" + o.id, it: o.id, y: "h", r }); });
   Q.X.forEach(x => { const o = MIT[x.it]; if (o) addMQ(o, { id: "mx-" + o.id, it: o.id, y: "x", x }); }); }
 for (const id in MIT) if (QBY[id]) QBY[id].sort((a, b) => MQ_ORDER[a.m.y] - MQ_ORDER[b.m.y] || (a.m.j || 0) - (b.m.j || 0)).forEach((q, i) => { q.i = i; });
-// ---------- SI : chaque cours (pages en images) et ses QCM, un par notion, avec la page du cours où elle se trouve ----------
+// ---------- SI : chaque cours (pages en images) et ses QCM, une ou plusieurs questions par notion, avec la page du cours où se trouve chacune ----------
+// x.h : id de la 1re question de la notion, pour les questions de plus sur une même notion (QBY[1re question] = toutes les questions de la notion)
 const SX = window.SI || { docs: [], qs: [] };
 const SDOC = Object.fromEntries(SX.docs.map(d => [d.n, d])), SIQ = {};
 const SG = { cle: "Synthèse / À retenir", reste: "Le reste" };
 const siCh = d => d.n === 11 ? "Ch. 1 · complément" : "Ch. " + d.n, siF = n => 200 + n;
 SX.docs.forEach(d => { FICHE[siF(d.n)] = { n: siF(d.n), d: d.n, t: d.t, th: "SI", si: true, maths: false, chimie: false }; });
-SX.qs.forEach(x => { const d = SDOC[x.d]; if (!d) return; const q = { id: x.id, e: x.id, s: x, i: 0, f: siF(d.n), c: "si", clk: 1, pic: "", sg: x.g ? "cle" : "reste" };
-  SIQ[x.id] = x; QS.push(q); QBY[x.id] = [q]; const sk = q.f + "|" + SG[q.sg]; (SECT[sk] ||= { k: sk, t: SG[q.sg] + " · " + d.t, f: q.f, ids: [] }).ids.push(q.id); });
+SX.qs.forEach(x => { const d = SDOC[x.d]; if (!d) return; const h = x.h || x.id, q = { id: x.id, e: h, s: x, i: (QBY[h] || []).length, f: siF(d.n), c: "si", clk: 1, pic: "", sg: x.g ? "cle" : "reste" };
+  SIQ[x.id] = x; QS.push(q); (QBY[h] ||= []).push(q); const sk = q.f + "|" + SG[q.sg]; (SECT[sk] ||= { k: sk, t: SG[q.sg] + " · " + d.t, f: q.f, ids: [] }).ids.push(q.id); });
 const siPage = (d, pn) => `si/p${d}/${pn}.png`;
-const siNotes = n => SX.qs.filter(x => x.d === n).sort((a, b) => b.g - a.g || a.p - b.p || a.id.localeCompare(b.id));
+const siNotes = n => SX.qs.filter(x => x.d === n && !x.h).sort((a, b) => b.g - a.g || a.p - b.p || a.id.localeCompare(b.id));
 const BY_ID = Object.fromEntries(QS.map(q => [q.id, q]));
 const TABS = [
   { id: "g", label: "Tout", cat: null },
@@ -307,30 +308,31 @@ function viewMPage(ch, pn) {
 
 // ======================== Le cours de SI ========================
 const siFig = (d, pn, cap) => `<figure class="pg"><figcaption>${esc(cap || `${siCh(SDOC[d])} · page ${pn}`)}</figcaption><img class="pic pgimg" src="${siPage(d, pn)}" alt="Page ${pn} du cours de SI ${esc(SDOC[d].t)}" loading="lazy"></figure>`;
-const siLink = x => `<a href="#/sn/${x.id}"><span><span class="small">p. ${x.p}</span> ${tx(x.nt)}</span>${dotOf(QBY[x.id])}</a>`;
+const siNq = x => (QBY[x.id] || []).length, siPages = x => [...new Set((QBY[x.id] || []).map(q => q.s.p))].sort((a, b) => a - b);
+const siLink = x => `<a href="#/sn/${x.id}"><span><span class="small">p. ${siPages(x).join(", ")}</span> ${tx(x.nt)}</span>${dotOf(QBY[x.id])}</a>`;
 function viewSiDoc(n) {
   const d = SDOC[n]; if (!d) return `<div class="card">Cours introuvable. <a href="#/cours/si">Retour</a></div>`;
   const L = siNotes(n), s = stats(ficheQs(siF(n))), grp = g => L.filter(x => x.g === (g === "cle" ? 1 : 0));
-  const part = g => { const G = grp(g); return G.length ? `<section class="card"><h3>${g === "cle" ? "⭐" : "📚"} ${SG[g]} <span class="small">${plural(G.length, "notion")}</span></h3>${g === "cle" ? `<p class="small">Les notions des encadrés « Synthèse » et « À retenir » du cours.</p>` : `<p class="small">Les autres notions du cours (définitions, propriétés, méthodes, exemples…).</p>`}<div class="list">${G.map(siLink).join("")}</div>
-    <div class="actions"><button data-act="siQuiz" data-d="${n}" data-g="${g}">M'interroger sur « ${SG[g]} » (${G.length})</button></div></section>` : ""; };
+  const part = g => { const G = grp(g); return G.length ? `<section class="card"><h3>${g === "cle" ? "⭐" : "📚"} ${SG[g]} <span class="small">${plural(G.length, "notion")} · ${plural(G.reduce((t, x) => t + siNq(x), 0), "question")}</span></h3>${g === "cle" ? `<p class="small">Les notions des encadrés « Synthèse » et « À retenir » du cours.</p>` : `<p class="small">Les autres notions du cours (définitions, propriétés, méthodes, exemples…).</p>`}<div class="list">${G.map(siLink).join("")}</div>
+    <div class="actions"><button data-act="siQuiz" data-d="${n}" data-g="${g}">M'interroger sur « ${SG[g]} » (${G.reduce((t, x) => t + siNq(x), 0)})</button></div></section>` : ""; };
   return `<p><a href="#/cours/si">← Les cours de SI</a></p><section class="card"><span class="tag">SI · ${siCh(d)}</span><h2 style="margin-top:8px">${esc(d.t)}</h2>
     <p class="small">${s.done} questions sur ${s.total} faites, ${s.ok} réussies, ${s.ko} échouées</p>${progressBlock(s)}
     <div class="actions"><button class="primary" data-act="ficheQuiz" data-f="${siF(n)}">M'interroger sur tout ce cours (${s.total})</button><a class="btn" href="#/sip/${n}/1">Feuilleter le cours (${d.np} pages)</a></div></section>
     ${part("cle")}${part("reste")}`;
 }
 function viewSiNote(id) {
-  const x = SIQ[id]; if (!x) return `<div class="card">Notion introuvable. <a href="#/cours/si">Retour</a></div>`;
-  const d = SDOC[x.d], L = siNotes(x.d), i = L.indexOf(x), prev = L[i - 1], next = L[i + 1];
+  let x = SIQ[id]; if (x && x.h) x = SIQ[x.h]; if (!x) return `<div class="card">Notion introuvable. <a href="#/cours/si">Retour</a></div>`;
+  const d = SDOC[x.d], L = siNotes(x.d), i = L.indexOf(x), prev = L[i - 1], next = L[i + 1], Qn = QBY[x.id].map(q => q.s), pgs = siPages(x);
   return `<p><a href="#/sc/${d.n}">← ${siCh(d)} · ${esc(d.t)}</a></p>
     <section class="card"><span class="tag">SI · ${siCh(d)} · ${SG[x.g ? "cle" : "reste"]}</span><h2 style="margin-top:8px">${tx(x.nt)}</h2>
-      <div class="pages">${siFig(x.d, x.p, `${siCh(d)} · page ${x.p} : la page du cours où se trouve cette notion`)}</div>
-      <div class="actions"><button class="primary" data-act="entQuiz" data-e="${esc(x.id)}">M'interroger sur cette notion</button><a class="btn" href="#/sip/${d.n}/${x.p}">Feuilleter autour de cette page</a></div>
-      <details class="corr"><summary>Voir la question et sa réponse</summary><div class="cmq">${cmLines([x.q])}<b>Réponse</b>${cmLines([x.a])}</div></details></section>
+      <div class="pages">${pgs.map(pn => siFig(x.d, pn, `${siCh(d)} · page ${pn} : ${pgs.length > 1 ? "une page" : "la page"} du cours où se trouve cette notion`)).join("")}</div>
+      <div class="actions"><button class="primary" data-act="entQuiz" data-e="${esc(x.id)}">M'interroger sur cette notion (${plural(Qn.length, "question")})</button><a class="btn" href="#/sip/${d.n}/${x.p}">Feuilleter autour de cette page</a></div>
+      <details class="corr"><summary>Voir ${Qn.length > 1 ? `les ${Qn.length} questions et leurs réponses` : "la question et sa réponse"}</summary>${Qn.map(y => `<div class="cmq">${cmLines([y.q])}<b>Réponse</b>${cmLines([y.a])}</div>`).join("")}</details></section>
     <div class="actions">${prev ? `<a class="btn" href="#/sn/${prev.id}">← Notion précédente</a>` : ""}${next ? `<a class="btn" href="#/sn/${next.id}">Notion suivante →</a>` : ""}</div>`;
 }
 function viewSiPage(n, pn) {
   const d = SDOC[n]; if (!d) return `<div class="card">Cours introuvable. <a href="#/cours/si">Retour</a></div>`;
-  pn = Math.max(1, Math.min(d.np, Number(pn) || 1)); const L = siNotes(n).filter(x => x.p === pn);
+  pn = Math.max(1, Math.min(d.np, Number(pn) || 1)); const L = siNotes(n).filter(x => siPages(x).includes(pn));
   const nav = `<div class="actions center pgnav"><a class="btn" href="#/sip/${n}/${Math.max(1, pn - 1)}">‹ Page précédente</a><span class="small">page ${pn} / ${d.np}</span><a class="btn" href="#/sip/${n}/${Math.min(d.np, pn + 1)}">Page suivante ›</a></div>`;
   return `<p><a href="#/sc/${n}">← ${siCh(d)} · ${esc(d.t)}</a></p><section class="card"><span class="tag">SI · ${siCh(d)}</span>${nav}
     <img class="pic pgimg full" src="${siPage(n, pn)}" alt="Page ${pn} du cours de SI ${esc(d.t)}">${nav}
