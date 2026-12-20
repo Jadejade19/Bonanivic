@@ -211,7 +211,7 @@ a.chip{text-decoration:none}
 .fx h3{margin:0 0 6px}
 .fx-n{margin:4px 0;font-weight:800}
 .fx-dom{display:inline-block;font-size:.72rem;font-weight:900;border-radius:999px;padding:2px 9px;margin-right:4px;color:#fff;vertical-align:middle}
-.fx-m{background:#5b6ee1}.fx-p{background:#e0703a}.fx-c{background:#2f9a6f}
+.fx-m{background:#5b6ee1}.fx-p{background:#e0703a}.fx-c{background:#2f9a6f}.fx-si{background:#8a5cc7}
 .fx-eq{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:.35em;font-family:"Cambria Math","STIX Two Math","Latin Modern Math","Times New Roman",serif;font-size:1.32rem;line-height:1.25;background:#fffdf6;border:2px solid #f0e2bf;border-radius:14px;padding:14px 10px;margin:8px 0;text-align:center}
 .fx-eq sup,.fx-eq sub{font-size:.68em}
 .fx-s{font-weight:700;padding:0 .15em}
@@ -239,3 +239,14 @@ a.chip{text-decoration:none}
 .fx-det .fx-mat{border-radius:0}
 .fx-par{font-size:2.1em;font-weight:300;line-height:1;vertical-align:middle;display:inline-block;transform:scaleX(.7)}.fx-bin{display:inline-flex;align-items:center}
 .fx-bin{margin-right:.25em}
+/* ---------- QCM de maths écrits d'après le cours : même police que le cours (Computer Modern, via KaTeX) ---------- */
+.cm{font-family:KaTeX_Main,"Latin Modern Roman","CMU Serif","Times New Roman",serif;font-weight:400;font-size:1.08rem;line-height:1.55;color:var(--ink);overflow-wrap:anywhere}
+.cm .katex{font-size:1.06em}
+span.cm{display:block;max-width:100%;overflow-x:auto;overflow-y:hidden;padding:2px 0}
+ul.cml{margin:0;padding-left:1.15em;max-width:100%;overflow-x:auto;overflow-y:hidden}ul.cml li{margin:2px 0;padding-left:2px}
+.cmq{background:#fffdf6;border:2px solid #f0e2bf;border-radius:14px;padding:12px 14px;margin:8px 0}
+.cmq>b{display:block;font-size:.85rem;text-transform:uppercase;letter-spacing:.04em;color:var(--muted,#7a7189);margin:8px 0 4px}.cmq>b:first-child{margin-top:0}
+.cmhide{display:inline-grid;place-items:center;min-width:3em;height:1.9em;padding:0 .8em;border-radius:10px;background:var(--accent-soft);color:var(--accent);font-weight:900}
+.opts.stack1 .opt .cm{font-size:1.02rem}
+.opt .cm{color:var(--ink)}
+@media(prefers-color-scheme:dark){.cmq{background:rgba(255,255,255,.04);border-color:rgba(255,255,255,.14)}}
