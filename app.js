@@ -1720,7 +1720,10 @@ function srsReward(b0) { // b0 : la boîte d'où vient la question qu'on vient d
 const srsGiftCard = () => { const D = srsDay(); return `<section class="card"><h3>🎁 Les récompenses du jour</h3><p class="small">Finis toutes les révisions d'une même étape aujourd'hui pour gagner sa récompense.</p><div class="list">${SRS_D.map((_, b) => { const had = D.had[b] || 0, left = D.left[b] || 0, got = D.got[b]; return `<div class="srsrow"><span><b>${srsBoxLabel(b)}</b> <span class="small">${SRS_GIFT[b].e} ${SRS_GIFT[b].t}</span></span><span class="small" style="white-space:nowrap">${got ? "✅ gagné" : had ? `${had - left} / ${had}` : "rien aujourd'hui"}</span></div>`; }).join("")}</div></section>`; };
 
 // reprise de la série laissée en cours, même après fermeture de l'application
-{ const s = load(K_SESS, null); if (s && Array.isArray(s.ids) && s.ids.every(id => BY_ID[id]) && s.pos < s.ids.length) SESSION = s; }
+{ const s = load(K_SESS, null); // série en cours : gardée après une mise à jour, sans les questions qui n'existent plus
+  if (s && Array.isArray(s.ids) && s.ids.length && !s.ids.every(id => BY_ID[id])) { const cur = s.ids[s.pos], before = s.ids.slice(0, s.pos).filter(id => !BY_ID[id]).length;
+    s.ids = s.ids.filter(id => BY_ID[id]); s.pos = Math.max(0, s.pos - before); if (!BY_ID[cur]) { s.answered = null; s.opts = null; } }
+  if (s && Array.isArray(s.ids) && s.ids.length && s.pos < s.ids.length) SESSION = s; }
 window.addEventListener("hashchange", render);
 document.addEventListener("toggle", e => { if (e.target.id === "gal") GALOPEN = e.target.open; if (e.target.id in OPENS) { const was = OPENS[e.target.id]; OPENS[e.target.id] = e.target.open; if (e.target.open && !was && e.target.childElementCount < 2) { render(); return; } } if (e.target.open) { hydrateArts(); hydratePk(); } }, true);
 if (WARD.spent === null) WARD.spent = Math.max(0, xp() - START_XP); save(K_WARD, WARD);
