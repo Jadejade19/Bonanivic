@@ -1,6 +1,7 @@
 "use strict";
 // J'adore les maths et la chimie : application. Reprend le jeu de « Révisions anat » (personnage, animaux, garderie, parc).
-// Données : phys-data.js (cahier d'entraînement PSI, physique et chimie) et maths-data.js (8 chapitres de cours de maths).
+// Données : phys-data.js (cahier d'entraînement PSI, physique et chimie), maths-data.js (les chapitres de cours de maths)
+// et si-data.js (les cours de sciences de l'ingénieur et leurs QCM, écrits d'après les parties « Synthèse » / « À retenir » et le reste du cours).
 
 // ======================== Données : le cahier d'entraînement (phys-data.js) ========================
 const P = window.PHYS || { fiches: [], ents: [], rem: [] };
@@ -15,31 +16,47 @@ P.ents.forEach(e => {
 });
 // ---------- Maths : un « élément » du cours (définition, proposition, théorème, remarque…) et ses questions ----------
 const MIT = Object.fromEntries(MX.items.map(o => [o.id, o])), MCH = Object.fromEntries(MX.chapters.map(c => [c.n, c]));
-const MQ_ORDER = { n: 0, e: 1, t: 2, r: 3, h: 4 };
-MX.qs.forEach(m => { const o = MIT[m.it]; if (!o) return; const q = { id: m.id, e: o.id, m, i: 0, f: 100 + o.ch, c: "maths", clk: 1, pic: "", kd: o.k, qt: m.y }; QS.push(q); (QBY[o.id] ||= []).push(q);
-  const sk = q.f + "|" + (o.sec || ""); (SECT[sk] ||= { k: sk, t: o.sec || MCH[o.ch].t, f: q.f, ids: [] }).ids.push(q.id); });
-// les hypothèses des théorèmes : une question par théorème, rangée avec son chapitre et sa partie
-(window.THYP || []).forEach(h => { const o = MIT[h.it]; if (!o) return; const g = h.h, d = []; h.f.forEach(([i, t]) => { const v = g.slice(); if (i < 0) v.push(t); else v[i] = t; d.push(v); }); if (g.length > 1) g.forEach((_, i) => d.push(g.filter((x, j) => j !== i)));
-  const m = { id: "mh-" + o.id, it: o.id, y: "h", g, d, nf: h.f.length, c: h.c }, q = { id: m.id, e: o.id, m, i: 0, f: 100 + o.ch, c: "maths", clk: 1, pic: "", kd: o.k, qt: "h" }; QS.push(q); (QBY[o.id] ||= []).push(q);
-  const sk = q.f + "|" + (o.sec || ""); (SECT[sk] ||= { k: sk, t: o.sec || MCH[o.ch].t, f: q.f, ids: [] }).ids.push(q.id); });
+const MQ_ORDER = { n: 0, t: 1, c: 2, h: 3, x: 4 };
+const addMQ = (o, m) => { const q = { id: m.id, e: o.id, m, i: 0, f: 100 + o.ch, c: "maths", clk: 1, pic: "", kd: o.k, qt: m.y }; QS.push(q); (QBY[o.id] ||= []).push(q);
+  const sk = q.f + "|" + (o.sec || ""); (SECT[sk] ||= { k: sk, t: o.sec || MCH[o.ch].t, f: q.f, ids: [] }).ids.push(q.id); };
+// « Nom du résultat » et « Mot caché » (les questions « Ligne cachée » et « Énoncé complet », dont les réponses étaient des morceaux d'image, sont retirées)
+MX.qs.forEach(m => { const o = MIT[m.it]; if (o && (m.y === "n" || m.y === "t")) addMQ(o, m); });
+// les QCM écrits d'après le cours (maths-qcm.js) : pour chaque théorème, proposition, corollaire…
+//   « Résultat caché » : on montre les hypothèses et le nom du résultat, il faut trouver la conclusion ;
+//   « Hypothèses cachées » : on montre la conclusion, il faut trouver toutes les hypothèses ;
+//   et pour les exemples du cours : l'énoncé de l'exemple, il faut trouver la réponse.
+{ const Q = window.MQCM || { R: [], X: [] };
+  Q.R.forEach(r => { const o = MIT[r.it]; if (!o) return; addMQ(o, { id: "mc-" + o.id, it: o.id, y: "c", r }); if (r.h.length && r.dh.length >= 3) addMQ(o, { id: "mh-" + o.id, it: o.id, y: "h", r }); });
+  Q.X.forEach(x => { const o = MIT[x.it]; if (o) addMQ(o, { id: "mx-" + o.id, it: o.id, y: "x", x }); }); }
 for (const id in MIT) if (QBY[id]) QBY[id].sort((a, b) => MQ_ORDER[a.m.y] - MQ_ORDER[b.m.y] || (a.m.j || 0) - (b.m.j || 0)).forEach((q, i) => { q.i = i; });
+// ---------- SI : chaque cours (pages en images) et ses QCM, un par notion, avec la page du cours où elle se trouve ----------
+const SX = window.SI || { docs: [], qs: [] };
+const SDOC = Object.fromEntries(SX.docs.map(d => [d.n, d])), SIQ = {};
+const SG = { cle: "Synthèse / À retenir", reste: "Le reste" };
+const siCh = d => d.n === 11 ? "Ch. 1 · complément" : "Ch. " + d.n, siF = n => 200 + n;
+SX.docs.forEach(d => { FICHE[siF(d.n)] = { n: siF(d.n), d: d.n, t: d.t, th: "SI", si: true, maths: false, chimie: false }; });
+SX.qs.forEach(x => { const d = SDOC[x.d]; if (!d) return; const q = { id: x.id, e: x.id, s: x, i: 0, f: siF(d.n), c: "si", clk: 1, pic: "", sg: x.g ? "cle" : "reste" };
+  SIQ[x.id] = x; QS.push(q); QBY[x.id] = [q]; const sk = q.f + "|" + SG[q.sg]; (SECT[sk] ||= { k: sk, t: SG[q.sg] + " · " + d.t, f: q.f, ids: [] }).ids.push(q.id); });
+const siPage = (d, pn) => `si/p${d}/${pn}.png`;
+const siNotes = n => SX.qs.filter(x => x.d === n).sort((a, b) => b.g - a.g || a.p - b.p || a.id.localeCompare(b.id));
 const BY_ID = Object.fromEntries(QS.map(q => [q.id, q]));
 const TABS = [
   { id: "g", label: "Tout", cat: null },
   { id: "physique", label: "Physique", cat: "physique" },
   { id: "chimie", label: "Chimie", cat: "chimie" },
-  { id: "maths", label: "Maths", cat: "maths" }
+  { id: "maths", label: "Maths", cat: "maths" },
+  { id: "si", label: "SI", cat: "si" }
 ];
 const POOLS = {
   ko: { label: "Échecs", hint: "Les questions où tu t'es trompée la dernière fois" },
   todo: { label: "Pas encore interrogées", hint: "Les questions que tu n'as encore jamais faites" },
   ok: { label: "Déjà eu bon", hint: "Les questions réussies la dernière fois" }
 };
-const CAT_LABEL = { physique: "Physique", chimie: "Chimie", maths: "Maths" };
+const CAT_LABEL = { physique: "Physique", chimie: "Chimie", maths: "Maths", si: "SI" };
 const THEMES = [...new Set(P.fiches.map(f => f.th))];
 const PIC = { bulldozer: "🚜", calc: "🧮" }, PIC_LABEL = { bulldozer: "Basique et transversal", calc: "Calcul à la main, sans calculatrice" };
 const MKINDS = ["Définition", "Proposition", "Théorème", "Corollaire", "Remarque", "Autre"], mKind = k => MKINDS.includes(k) && k !== "Autre" ? k : "Autre";
-const MQT = { n: "Nom du résultat", e: "Énoncé complet", t: "Mot caché", r: "Ligne cachée", h: "Hypothèses" };
+const MQT = { n: "Nom du résultat", t: "Mot caché", c: "Résultat caché", h: "Hypothèses cachées", x: "Exemples" };
 const CLOCK = n => `<span class="clocks" title="Temps estimé : ${n} horloge${n > 1 ? "s" : ""} sur 4" aria-label="${n} horloge${n > 1 ? "s" : ""} sur 4">${[1, 2, 3, 4].map(i => `<i class="${i <= n ? "on" : ""}"></i>`).join("")}</span>`;
 const pageNo = pn => pn - 5; // numéro imprimé en bas de page du cahier
 const pageImg = pn => `phys/p/${pn}.png`;
@@ -51,7 +68,7 @@ const norm = s => String(s).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "
 // ======================== Images du cours rangées dans des « paquets » (packs/*.bin ou *.bin) ========================
 // Version légère : moins de fichiers. Chaque image est un morceau d'un paquet, retrouvé grâce à packs-index.js.
 const PKX = window.PKX || null, PKB = new Map(), PKU = new Map();
-const pkHtml = h => PKX ? String(h).replace(/ src="((?:phys|maths)\/[^"]+\.png)"/g, ' data-pk="$1"') : h;
+const pkHtml = h => PKX ? String(h).replace(/ src="((?:phys|maths|si)\/[^"]+\.png)"/g, ' data-pk="$1"') : h;
 // les paquets peuvent être dans le dossier « packs » ou à côté de index.html (envoi par le site GitHub, qui aplatit les dossiers)
 const PKV = "2"; // change quand les paquets changent (évite les vieilles copies en cache)
 let PKDIR = null; const PKDIRS = ["", "packs/"];
@@ -118,17 +135,18 @@ const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.f
 const plural = (n, s, p) => `${n} ${n > 1 ? (p || s + "s") : s}`;
 const cap = s => { s = String(s ?? ""); return s.charAt(0).toUpperCase() + s.slice(1); };
 // ---------- Filtres : chaque onglet (Tout, Physique, Chimie, Maths) garde les siens ----------
-const F0 = () => ({ fiches: [], clk: [], pic: "", kd: [], qt: [] });
-const filt = tab => { const F = SET.filt[tab] ||= F0(); for (const k in F0()) if (F[k] === undefined) F[k] = F0()[k]; return F; };
+const F0 = () => ({ fiches: [], clk: [], pic: "", kd: [], qt: [], sg: [] });
+const filt = tab => { const F = SET.filt[tab] ||= F0(); for (const k in F0()) if (F[k] === undefined) F[k] = F0()[k]; F.qt = F.qt.filter(k => MQT[k]); return F; }; // (les anciens types de question retirés ne comptent plus)
 // dans l'onglet « Tout » : un choix propre aux maths (type de résultat, de question) écarte la physique-chimie, et inversement (durée, pictogramme), sauf si les deux matières ont un choix
-const inFilters = (q, F) => { const pf = F.clk.length || F.pic, mf = F.kd.length || F.qt.length;
+const inFilters = (q, F) => { const pf = F.clk.length || F.pic, mf = F.kd.length || F.qt.length, sf = F.sg.length;
   return (!F.fiches.length || F.fiches.includes(q.f))
-  && (q.c === "maths" ? !(pf && !mf) && (!F.kd.length || F.kd.includes(mKind(q.kd))) && (!F.qt.length || F.qt.includes(q.qt)) : !(mf && !pf) && (!F.clk.length || F.clk.includes(q.clk)) && (!F.pic || q.pic === F.pic)); };
+  && (q.c === "si" ? !((pf || mf) && !sf) && (!sf || F.sg.includes(q.sg))
+    : q.c === "maths" ? !((pf || sf) && !mf) && (!F.kd.length || F.kd.includes(mKind(q.kd))) && (!F.qt.length || F.qt.includes(q.qt)) : !((mf || sf) && !pf) && (!F.clk.length || F.clk.includes(q.clk)) && (!F.pic || q.pic === F.pic)); };
 function questionsOf(tab, filtOn = true) {
   const t = TABS.find(x => x.id === tab), F = filtOn && t ? filt(t.id) : null;
   return QS.filter(q => (!t || !t.cat || q.c === t.cat) && (!F || inFilters(q, F)));
 }
-const nFilt = tab => { const F = filt(tab); return F.fiches.length + F.clk.length + (F.pic ? 1 : 0) + F.kd.length + F.qt.length; };
+const nFilt = tab => { const F = filt(tab); return F.fiches.length + F.clk.length + (F.pic ? 1 : 0) + F.kd.length + F.qt.length + F.sg.length; };
 const koTimes = q => { const p = PROG[q.id]; return p ? Math.max(0, (p.n || 0) - (p.ok || 0)) : 0; };
 
 function stats(list) {
@@ -186,12 +204,13 @@ function entPages(e) {
 }
 function viewCours(cat) {
   const dom = (chim, h) => `<section class="card"><h2>${h}</h2>${THEMES.filter(t => P.fiches.some(f => f.th === t && f.chimie === chim)).map(t => `<h3 class="th">${esc(t)}</h3><div class="list">${P.fiches.filter(f => f.th === t && f.chimie === chim).map(f => `<a href="#/fiche/${f.n}"><span>Fiche ${f.n} · ${esc(f.t)}</span>${dotOf(ficheQs(f.n))}</a>`).join("")}</div>`).join("")}</section>`;
-  const maths = `<section class="card"><h2>📐 Maths</h2><p class="small">Les 8 chapitres de cours, exactement comme dans les PDF : chaque définition, proposition, théorème, remarque, avec ses exemples et ses démonstrations, et toutes les pages.</p><div class="list">${MX.chapters.map(c => `<a href="#/ch/${c.n}"><span>Chapitre ${c.n} · ${esc(c.t)}</span>${dotOf(ficheQs(c.f))}</a>`).join("")}</div></section>`;
+  const maths = `<section class="card"><h2>📐 Maths</h2><p class="small">Les ${MX.chapters.length} chapitres de cours, exactement comme dans les PDF : chaque définition, proposition, théorème, remarque, avec ses exemples et ses démonstrations, et toutes les pages.</p><div class="list">${MX.chapters.map(c => `<a href="#/ch/${c.n}"><span>Chapitre ${c.n} · ${esc(c.t)}</span>${dotOf(ficheQs(c.f))}</a>`).join("")}</div></section>`;
+  const si = `<section class="card"><h2>⚙️ Sciences de l'ingénieur</h2><p class="small">Les ${SX.docs.length} cours de SI, page par page comme dans tes PDF, avec pour chaque notion interrogée la page du cours où elle se trouve. Les QCM portent d'abord sur les parties « Synthèse » et « À retenir » ; ceux sur le reste du cours sont rangés à part, dans « Le reste ».</p><div class="list">${SX.docs.map(d => `<a href="#/sc/${d.n}"><span>${siCh(d)} · ${esc(d.t)}</span>${dotOf(ficheQs(siF(d.n)))}</a>`).join("")}</div></section>`;
   const show = k => !cat || cat === k;
-  return `<section class="card"><h2>📖 Le cours</h2><p class="small">Tout le cahier d'entraînement de physique-chimie et tous les chapitres de maths, tels qu'ils sont dans tes PDF.</p>
-    <div class="chips">${[["", "Tout"], ["physique", "⚛️ Physique"], ["chimie", "🧪 Chimie"], ["maths", "📐 Maths"]].map(([k, l]) => `<a class="chip ${(cat || "") === k ? "on" : ""}" href="#/cours${k ? "/" + k : ""}">${l}</a>`).join("")}</div>
+  return `<section class="card"><h2>📖 Le cours</h2><p class="small">Tout le cahier d'entraînement de physique-chimie, tous les chapitres de maths et tous les cours de SI, tels qu'ils sont dans tes PDF.</p>
+    <div class="chips">${[["", "Tout"], ["physique", "⚛️ Physique"], ["chimie", "🧪 Chimie"], ["maths", "📐 Maths"], ["si", "⚙️ SI"]].map(([k, l]) => `<a class="chip ${(cat || "") === k ? "on" : ""}" href="#/cours${k ? "/" + k : ""}">${l}</a>`).join("")}</div>
     ${show("physique") || show("chimie") ? `<div class="actions"><a class="btn" href="#/page/0">Feuilleter le cahier de physique-chimie page par page</a></div>` : ""}</section>
-    ${show("physique") ? dom(false, "⚛️ Physique") : ""}${show("chimie") ? dom(true, "🧪 Chimie") : ""}${show("maths") ? maths : ""}`;
+    ${show("physique") ? dom(false, "⚛️ Physique") : ""}${show("chimie") ? dom(true, "🧪 Chimie") : ""}${show("maths") ? maths : ""}${show("si") ? si : ""}`;
 }
 function viewFicheP(n) {
   const f = FICHE[n]; if (!f) return `<div class="card">Fiche introuvable. <a href="#/cours">Retour</a></div>`;
@@ -286,6 +305,38 @@ function viewMPage(ch, pn) {
     ${its.length ? `<div class="list">${its.map(o => `<a href="#/mi/${o.id}"><span><b>${esc(mTitle(o))}</b></span>${dotOf(QBY[o.id])}</a>`).join("")}</div>` : ""}</section>`;
 }
 
+// ======================== Le cours de SI ========================
+const siFig = (d, pn, cap) => `<figure class="pg"><figcaption>${esc(cap || `${siCh(SDOC[d])} · page ${pn}`)}</figcaption><img class="pic pgimg" src="${siPage(d, pn)}" alt="Page ${pn} du cours de SI ${esc(SDOC[d].t)}" loading="lazy"></figure>`;
+const siLink = x => `<a href="#/sn/${x.id}"><span><span class="small">p. ${x.p}</span> ${tx(x.nt)}</span>${dotOf(QBY[x.id])}</a>`;
+function viewSiDoc(n) {
+  const d = SDOC[n]; if (!d) return `<div class="card">Cours introuvable. <a href="#/cours/si">Retour</a></div>`;
+  const L = siNotes(n), s = stats(ficheQs(siF(n))), grp = g => L.filter(x => x.g === (g === "cle" ? 1 : 0));
+  const part = g => { const G = grp(g); return G.length ? `<section class="card"><h3>${g === "cle" ? "⭐" : "📚"} ${SG[g]} <span class="small">${plural(G.length, "notion")}</span></h3>${g === "cle" ? `<p class="small">Les notions des encadrés « Synthèse » et « À retenir » du cours.</p>` : `<p class="small">Les autres notions du cours (définitions, propriétés, méthodes, exemples…).</p>`}<div class="list">${G.map(siLink).join("")}</div>
+    <div class="actions"><button data-act="siQuiz" data-d="${n}" data-g="${g}">M'interroger sur « ${SG[g]} » (${G.length})</button></div></section>` : ""; };
+  return `<p><a href="#/cours/si">← Les cours de SI</a></p><section class="card"><span class="tag">SI · ${siCh(d)}</span><h2 style="margin-top:8px">${esc(d.t)}</h2>
+    <p class="small">${s.done} questions sur ${s.total} faites, ${s.ok} réussies, ${s.ko} échouées</p>${progressBlock(s)}
+    <div class="actions"><button class="primary" data-act="ficheQuiz" data-f="${siF(n)}">M'interroger sur tout ce cours (${s.total})</button><a class="btn" href="#/sip/${n}/1">Feuilleter le cours (${d.np} pages)</a></div></section>
+    ${part("cle")}${part("reste")}`;
+}
+function viewSiNote(id) {
+  const x = SIQ[id]; if (!x) return `<div class="card">Notion introuvable. <a href="#/cours/si">Retour</a></div>`;
+  const d = SDOC[x.d], L = siNotes(x.d), i = L.indexOf(x), prev = L[i - 1], next = L[i + 1];
+  return `<p><a href="#/sc/${d.n}">← ${siCh(d)} · ${esc(d.t)}</a></p>
+    <section class="card"><span class="tag">SI · ${siCh(d)} · ${SG[x.g ? "cle" : "reste"]}</span><h2 style="margin-top:8px">${tx(x.nt)}</h2>
+      <div class="pages">${siFig(x.d, x.p, `${siCh(d)} · page ${x.p} : la page du cours où se trouve cette notion`)}</div>
+      <div class="actions"><button class="primary" data-act="entQuiz" data-e="${esc(x.id)}">M'interroger sur cette notion</button><a class="btn" href="#/sip/${d.n}/${x.p}">Feuilleter autour de cette page</a></div>
+      <details class="corr"><summary>Voir la question et sa réponse</summary><div class="cmq">${cmLines([x.q])}<b>Réponse</b>${cmLines([x.a])}</div></details></section>
+    <div class="actions">${prev ? `<a class="btn" href="#/sn/${prev.id}">← Notion précédente</a>` : ""}${next ? `<a class="btn" href="#/sn/${next.id}">Notion suivante →</a>` : ""}</div>`;
+}
+function viewSiPage(n, pn) {
+  const d = SDOC[n]; if (!d) return `<div class="card">Cours introuvable. <a href="#/cours/si">Retour</a></div>`;
+  pn = Math.max(1, Math.min(d.np, Number(pn) || 1)); const L = siNotes(n).filter(x => x.p === pn);
+  const nav = `<div class="actions center pgnav"><a class="btn" href="#/sip/${n}/${Math.max(1, pn - 1)}">‹ Page précédente</a><span class="small">page ${pn} / ${d.np}</span><a class="btn" href="#/sip/${n}/${Math.min(d.np, pn + 1)}">Page suivante ›</a></div>`;
+  return `<p><a href="#/sc/${n}">← ${siCh(d)} · ${esc(d.t)}</a></p><section class="card"><span class="tag">SI · ${siCh(d)}</span>${nav}
+    <img class="pic pgimg full" src="${siPage(n, pn)}" alt="Page ${pn} du cours de SI ${esc(d.t)}">${nav}
+    ${L.length ? `<h3 class="th">Les notions interrogées sur cette page</h3><div class="list">${L.map(siLink).join("")}</div>` : ""}</section>`;
+}
+
 let INSTALL = null; addEventListener("beforeinstallprompt", e => { e.preventDefault(); INSTALL = e; if (route()[0] === "reglages") render(); }); addEventListener("appinstalled", () => { INSTALL = null; if (route()[0] === "reglages") render(); });
 function viewSettings() {
   const all = stats(QS), nf = Object.keys(FLAGS).length;
@@ -306,7 +357,7 @@ function viewSettings() {
       <div class="actions"><button data-act="dlPhys">Télécharger tout le cours (physique, chimie, maths)</button><button data-act="dlImgs">Télécharger les tableaux</button></div></section>
     <section class="card"><h2>Questions signalées (${nf})</h2>
       <p class="small">Si une question te paraît fausse ou mal découpée, touche « 🚩 Signaler » en haut de la question. Tu retrouves la liste ici.</p>
-      ${nf ? `<div class="list">${Object.keys(FLAGS).map(id => BY_ID[id]).filter(Boolean).map(q => q.m ? `<a href="#/mi/${q.e}"><span>Maths · ${esc(mTitle(MIT[q.e]))}</span><span class="small">${esc(MQT[q.qt])}</span></a>` : `<a href="#/ent/${q.e}"><span>Entraînement ${esc(q.e)}${q.sub.l ? " " + esc(q.sub.l) + ")" : ""}</span><span class="small">${esc(ENT[q.e].t)}</span></a>`).join("")}</div>
+      ${nf ? `<div class="list">${Object.keys(FLAGS).map(id => BY_ID[id]).filter(Boolean).map(q => q.s ? `<a href="#/sn/${q.e}"><span>SI · ${siCh(SDOC[q.s.d])} · ${tx(q.s.nt)}</span><span class="small">${SG[q.sg]}</span></a>` : q.m ? `<a href="#/mi/${q.e}"><span>Maths · ${esc(mTitle(MIT[q.e]))}</span><span class="small">${esc(MQT[q.qt])}</span></a>` : `<a href="#/ent/${q.e}"><span>Entraînement ${esc(q.e)}${q.sub.l ? " " + esc(q.sub.l) + ")" : ""}</span><span class="small">${esc(ENT[q.e].t)}</span></a>`).join("")}</div>
       <div class="actions"><button data-act="flagQuiz">Revoir ces questions</button><button data-act="copyFlags">Copier la liste</button></div>` : ""}
     </section>
     <section class="card"><h2>Source</h2>
@@ -589,7 +640,7 @@ const fxEq = (f, hide) => `<div class="fx-eq"><span>${f.a}</span><span class="fx
 function formuleCard() {
   if (!window.FORMULES) return ""; fxSync();
   const f = FORMULES.byId[FX.cur], r = FX.rap && FORMULES.byId[FX.rap], seen = Object.keys(FX.box).length;
-  const tag = f => `<span class="fx-dom fx-${f.dom === "Maths" ? "m" : f.dom === "Physique" ? "p" : "c"}">${f.dom}</span>`;
+  const tag = f => `<span class="fx-dom fx-${f.dom === "Maths" ? "m" : f.dom === "Physique" ? "p" : f.dom === "SI" ? "si" : "c"}">${f.dom}</span>`;
   const rapH = !r ? "" : `<div class="fx-rap"><p class="small"><b>⚡ Rappel éclair</b> : complète de tête, puis vérifie.</p><p class="fx-n">${tag(r)} ${r.nom}</p>${fxEq(r, !FX.shown)}
     ${FX.shown ? (FX.ans == null ? `<div class="actions center"><button class="primary" data-act="fxOk">✔ Je la savais</button><button data-act="fxKo">✗ À revoir</button></div>` : `<p class="small center">${FX.ans ? `Bravo ! Elle reviendra dans ${plural(FX.box[r.id].due - FX.day, "jour", "jours")}.` : "Pas grave : elle revient dès demain."}</p>`) : `<p class="small center">Touche le <b>?</b> pour voir la réponse.</p>`}</div>`;
   const all = Object.keys(FX.box).map(id => FORMULES.byId[id]).filter(Boolean);
@@ -609,25 +660,26 @@ let KOX = 1; // « ratées au moins x fois »
 function viewTab(tab) {
   const t = TABS.find(x => x.id === tab) || TABS[0], F = filt(t.id), list = questionsOf(t.id), all = questionsOf(t.id, false), s = stats(list), len = SET.len;
   const msg = MSG; MSG = "";
-  const comp = PET.companion ? ANIMAL_BY_ID[PET.companion] : null, cat = t.cat, hasP = !cat || cat !== "maths", hasM = !cat || cat === "maths";
+  const comp = PET.companion ? ANIMAL_BY_ID[PET.companion] : null, cat = t.cat, hasP = !cat || cat === "physique" || cat === "chimie", hasM = !cat || cat === "maths", hasS = !cat || cat === "si";
   const pool = k => { const n = k === "ok" ? s.ok : k === "ko" ? s.ko : s.todo; return `<button class="pool ${k}" data-act="${k === "ok" ? "okPick" : "start"}" data-tab="${t.id}" data-pool="${k}" ${n ? "" : "disabled"}><span class="n">${n}</span><span class="t"><b>${POOLS[k].label}</b><span class="small">${POOLS[k].hint}</span></span><span class="go" aria-hidden="true">›</span></button>`; };
-  const fiches = Object.values(FICHE).filter(f => !cat || (cat === "maths" ? f.maths : cat === "chimie" ? f.chimie : !f.maths && !f.chimie)).sort((a, b) => a.n - b.n), nf = F.fiches.filter(n => fiches.some(f => f.n === n)).length;
-  const fl = f => f.maths ? `Ch. ${f.ch}. ${esc(f.t)}` : `${f.n}. ${esc(f.t)}`;
-  const groups = [...THEMES.filter(th => fiches.some(f => !f.maths && f.th === th)), ...(fiches.some(f => f.maths) ? ["Maths"] : [])];
-  const fchips = groups.map(th => `<div class="throw"><span class="small">${esc(th)}</span><div class="chips">${fiches.filter(f => (f.maths ? "Maths" : f.th) === th).map(f => `<button data-act="fSel" data-tab="${t.id}" data-n="${f.n}" class="${F.fiches.includes(f.n) ? "on" : ""}" title="${esc(f.t)}">${fl(f)}</button>`).join("")}</div></div>`).join("");
-  const nClk = c => all.filter(q => q.clk === c && q.c !== "maths").length, nKd = k => all.filter(q => q.c === "maths" && mKind(q.kd) === k).length, nQt = k => all.filter(q => q.qt === k).length;
-  const sum = [nf ? plural(nf, cat === "maths" ? "chapitre" : "fiche") : cat === "maths" ? "tous les chapitres" : "toutes les fiches", ...F.clk.slice().sort().map(c => c + "⏱"), F.pic ? PIC[F.pic] : "", ...F.kd, ...F.qt.map(k => MQT[k])].filter(Boolean).join(" · ");
+  const fiches = Object.values(FICHE).filter(f => !cat || (cat === "si" ? f.si : cat === "maths" ? f.maths : cat === "chimie" ? f.chimie : !f.maths && !f.chimie && !f.si)).sort((a, b) => a.n - b.n), nf = F.fiches.filter(n => fiches.some(f => f.n === n)).length;
+  const fl = f => f.si ? `${siCh(SDOC[f.d])}. ${esc(f.t)}` : f.maths ? `Ch. ${f.ch}. ${esc(f.t)}` : `${f.n}. ${esc(f.t)}`;
+  const gOf = f => f.si ? "SI" : f.maths ? "Maths" : f.th;
+  const groups = [...THEMES.filter(th => fiches.some(f => !f.maths && !f.si && f.th === th)), ...(fiches.some(f => f.maths) ? ["Maths"] : []), ...(fiches.some(f => f.si) ? ["SI"] : [])];
+  const fchips = groups.map(th => `<div class="throw"><span class="small">${esc(th)}</span><div class="chips">${fiches.filter(f => gOf(f) === th).map(f => `<button data-act="fSel" data-tab="${t.id}" data-n="${f.n}" class="${F.fiches.includes(f.n) ? "on" : ""}" title="${esc(f.t)}">${fl(f)}</button>`).join("")}</div></div>`).join("");
+  const nClk = c => all.filter(q => q.clk === c && q.sub).length, nSg = k => all.filter(q => q.sg === k).length, nKd = k => all.filter(q => q.c === "maths" && mKind(q.kd) === k).length, nQt = k => all.filter(q => q.qt === k).length;
+  const sum = [nf ? plural(nf, cat === "maths" ? "chapitre" : cat === "si" ? "cours" : "fiche", cat === "si" ? "cours" : "") : cat === "maths" ? "tous les chapitres" : cat === "si" ? "tous les cours" : "toutes les fiches", ...F.clk.slice().sort().map(c => c + "⏱"), F.pic ? PIC[F.pic] : "", ...F.kd, ...F.qt.map(k => MQT[k]), ...F.sg.map(k => SG[k])].filter(Boolean).join(" · ");
   const koN = x => list.filter(q => koTimes(q) >= x).length;
-  const label = t.id === "g" ? "tout (physique, chimie et maths)" : "toute la " + t.label.toLowerCase().replace("maths", "matière : maths");
+  const label = t.id === "g" ? "tout (physique, chimie, maths et SI)" : "toute la " + t.label.toLowerCase().replace("maths", "matière : maths").replace(/^si$/, "matière : SI");
   return `${t.id === "g" ? `<section class="card hero"><a class="heroart" href="#/corps" aria-label="Mon personnage">${persoSvg({ vb: "84 -60 232 290", cls: "bust" })}</a><div class="herot"><a class="lvrow" href="#/corps">${lvBlock()}</a>${dailyStrip()}</div>${comp ? `<a class="heropet" href="#/menagerie" aria-label="${esc(comp.name)}">${petSvg(comp)}</a>` : ""}</section>` : ""}
   ${resumeBanner()}${t.id === "g" ? `<div id="offcard"></div>` : ""}${msg ? `<div class="card small">${esc(msg)}</div>` : ""}
   ${revTools()}<section class="card"><h2>${t.id === "g" ? "Tout réviser" : t.label}</h2>
     <p class="big">${s.done} questions sur ${s.total} faites, ${s.ok} réussies, ${s.ko} échouées</p>${progressBlock(s)}
     ${list.length !== all.length ? `<p class="small">Avec tes choix : ${list.length} questions sur ${all.length}. <button class="linkbtn" data-act="fClear" data-tab="${t.id}">Tout remettre</button></p>` : ""}</section>
-  <div class="actions"><button class="btn primary grow" data-act="rndAll" data-tab="${t.id}">🎲 ${t.id === "g" ? "Tout" : "Tout " + t.label.toLowerCase()} au hasard, sans tri</button></div>
-  <details class="card fold" id="filt" ${OPENS.filt ? "open" : ""}><summary>🎯 Choisir : ${cat === "maths" ? "chapitres, type de résultat, type de question" : cat ? "fiches, durée, type" : "fiches, chapitres, durée, type"} <span class="small">${esc(sum)}</span></summary>
+  <div class="actions"><button class="btn primary grow" data-act="rndAll" data-tab="${t.id}">🎲 ${t.id === "g" ? "Tout" : t.id === "si" ? "Toute la SI" : "Tout " + t.label.toLowerCase()} au hasard, sans tri</button></div>
+  <details class="card fold" id="filt" ${OPENS.filt ? "open" : ""}><summary>🎯 Choisir : ${cat === "maths" ? "chapitres, type de résultat, type de question" : cat === "si" ? "cours, « Synthèse / À retenir » ou « Le reste »" : cat ? "fiches, durée, type" : "fiches, chapitres, cours, durée, type"} <span class="small">${esc(sum)}</span></summary>
     <p class="small">Rien de coché = tout. Coche un ou plusieurs éléments pour ne réviser qu'eux. Tes choix restent dans cet onglet et se combinent avec les cases ci-dessous (échecs, pas encore interrogées…).</p>
-    <div class="chips"><button data-act="fAll" data-tab="${t.id}" class="${nf ? "" : "on"}">${cat === "maths" ? "Tous les chapitres" : "Toutes les fiches"}</button></div>${fchips}
+    <div class="chips"><button data-act="fAll" data-tab="${t.id}" class="${nf ? "" : "on"}">${cat === "maths" ? "Tous les chapitres" : cat === "si" ? "Tous les cours" : "Toutes les fiches"}</button></div>${fchips}
     ${hasP ? `<h3 class="th">Durée (nombre d'horloges du cahier)${cat ? "" : " · physique et chimie"}</h3>
     <div class="chips">${[1, 2, 3, 4].map(c => `<button data-act="cSel" data-tab="${t.id}" data-c="${c}" class="${F.clk.includes(c) ? "on" : ""}">${CLOCK(c)} <span class="small">${nClk(c)}</span></button>`).join("")}</div>
     <h3 class="th">Pictogramme de l'entraînement</h3>
@@ -635,9 +687,12 @@ function viewTab(tab) {
     ${hasM ? `<h3 class="th">Type de résultat${cat ? "" : " · maths"}</h3>
     <div class="chips">${MKINDS.map(k => `<button data-act="kSel" data-tab="${t.id}" data-k="${k}" class="${F.kd.includes(k) ? "on" : ""}">${k === "Autre" ? "Méthodes, notations…" : k + "s"} <span class="small">${nKd(k)}</span></button>`).join("")}</div>
     <h3 class="th">Type de question${cat ? "" : " · maths"}</h3>
-    <div class="chips">${Object.entries(MQT).map(([k, l]) => `<button data-act="qSel" data-tab="${t.id}" data-k="${k}" class="${F.qt.includes(k) ? "on" : ""}">${l} <span class="small">${nQt(k)}</span></button>`).join("")}</div>` : ""}</details>
+    <div class="chips">${Object.entries(MQT).map(([k, l]) => `<button data-act="qSel" data-tab="${t.id}" data-k="${k}" class="${F.qt.includes(k) ? "on" : ""}">${l} <span class="small">${nQt(k)}</span></button>`).join("")}</div>` : ""}
+    ${hasS ? `<h3 class="th">Partie du cours${cat ? "" : " · SI"}</h3>
+    <div class="chips">${Object.entries(SG).map(([k, l]) => `<button data-act="sgSel" data-tab="${t.id}" data-k="${k}" class="${F.sg.includes(k) ? "on" : ""}">${k === "cle" ? "⭐ " : "📚 "}${l} <span class="small">${nSg(k)}</span></button>`).join("")}</div>
+    <p class="small">« Synthèse / À retenir » : les encadrés du cours à connaître par cœur. « Le reste » : tout le reste du cours. Rien de coché = les deux.</p>` : ""}</details>
   <section class="card"><b>Ordre des questions</b>
-    <div class="chips">${[["ent", cat === "maths" ? "Élément par élément : toutes les questions d'une définition, d'un théorème… à la suite" : "Entraînement complet : a), b), c)… dans l'ordre"], ["rnd", "Questions au hasard"]].map(([k, l]) => `<button data-act="oSel" data-k="${k}" class="${SET.order === k ? "on" : ""}">${l}</button>`).join("")}</div></section>
+    <div class="chips">${[["ent", cat === "maths" ? "Élément par élément : toutes les questions d'une définition, d'un théorème… à la suite" : cat === "si" ? "Notion par notion" : "Entraînement complet : a), b), c)… dans l'ordre"], ["rnd", "Questions au hasard"]].map(([k, l]) => `<button data-act="oSel" data-k="${k}" class="${SET.order === k ? "on" : ""}">${l}</button>`).join("")}</div></section>
   <div class="pools">${pool("ko")}${pool("todo")}${pool("ok")}</div>
   <section class="card"><b>🔁 Refaire celles ratées au moins…</b>
     <div class="chips">${[1, 2, 3, 5].map(x => `<button data-act="koX" data-x="${x}" class="${KOX === x ? "on" : ""}">${x} fois <span class="small">${koN(x)}</span></button>`).join("")}</div>
@@ -647,7 +702,7 @@ function viewTab(tab) {
     <div class="range"><input id="len" type="range" min="5" max="100" step="5" value="${Math.min(len, 100)}" data-set="len"><output id="lenOut">${len >= 100 ? "Tous" : len}</output></div>
     <div class="small">Tout à droite = toutes les questions de la case choisie.</div></section>
   ${nFilt(t.id) ? `<div class="actions"><button class="btn" data-act="rndF" data-tab="${t.id}">🎯 Au hasard dans ma sélection (${list.length})</button></div>` : ""}
-  <a class="btn primary revbtn" href="#/cours${cat ? "/" + cat : ""}">📖 Relire le cours${cat === "maths" ? " : chapitres, définitions, théorèmes, exemples et pages" : " : fiches, entraînements, réponses, corrigés et pages"}</a>`;
+  <a class="btn primary revbtn" href="#/cours${cat ? "/" + cat : ""}">📖 Relire le cours${cat === "maths" ? " : chapitres, définitions, théorèmes, exemples et pages" : cat === "si" ? " : les cours de SI page par page, notion par notion" : " : fiches, entraînements, réponses, corrigés et pages"}</a>`;
 }
 
 // ---------- « Déjà eu bon » : 0 = toutes, 1 = eu bon directement, n ≥ 2 = ratées au moins n − 1 fois ----------
@@ -670,18 +725,18 @@ const ASKABLE = Object.keys(QBY).filter(k => QBY[k].length >= 2); // un entraîn
 const askName = k => MIT[k] ? `${mTitle(MIT[k])}, chapitre ${MIT[k].ch}` : ENT[k] ? `l'entraînement ${k} : ${ENT[k].t}` : k;
 const NERVES = Object.keys(SECT).filter(k => SECT[k].ids.length >= 3); // une partie de fiche ou de chapitre
 const nerveIds = k => SECT[k].ids.slice(0, 20);
-const nerveName = k => `${SECT[k].t} (${FICHE[SECT[k].f].maths ? "maths, chapitre " + FICHE[SECT[k].f].ch : "fiche " + SECT[k].f})`;
+const nerveName = k => { const f = FICHE[SECT[k].f]; return `${SECT[k].t} (${f.si ? "SI, " + siCh(SDOC[f.d]) : f.maths ? "maths, chapitre " + f.ch : "fiche " + SECT[k].f})`; };
 PET.candy = Math.max(0, PET.candy || 0);
 // à chaque âge sa question et sa récompense : bébé une question rapide (croquettes), puis des questions plus longues, pour des bonbons
 const ASKR = [ // horloges (physique-chimie) · types de question de maths · bonbons · croquettes · ce que dit l'enfant
   { clk: [1], qt: ["n"], candy: 0, kib: 10, say: "Areuh ? C'est quoi ça ?" },
   { clk: [1], qt: ["n", "t"], candy: 1, kib: 0, say: "Tu m'apprends ça ?" },
-  { clk: [1, 2], qt: ["t"], candy: 1, kib: 10, say: "Dis, tu m'expliques ?" },
-  { clk: [2], qt: ["t", "r"], candy: 1, kib: 20, say: "Je n'ai pas compris en classe, tu m'aides ?" },
-  { clk: [2, 3], qt: ["r", "e"], candy: 2, kib: 0, say: "Celle-là est dure, tu y arrives ?" },
-  { clk: [3, 4], qt: ["e"], candy: 2, kib: 30, say: "Une question de concours pour toi !" }];
+  { clk: [1, 2], qt: ["t", "x"], candy: 1, kib: 10, say: "Dis, tu m'expliques ?" },
+  { clk: [2], qt: ["x", "c"], candy: 1, kib: 20, say: "Je n'ai pas compris en classe, tu m'aides ?" },
+  { clk: [2, 3], qt: ["c", "h"], candy: 2, kib: 0, say: "Celle-là est dure, tu y arrives ?" },
+  { clk: [3, 4], qt: ["h"], candy: 2, kib: 30, say: "Une question de concours pour toi !" }];
 const askPool = st => { const r = ASKR[st]; return QS.filter(q => q.sub ? q.i === 0 && r.clk.includes(q.clk) : r.qt.includes(q.qt)); };
-const askLabel = q => q.m ? `${mTitle(MIT[q.e])} (maths, chapitre ${MIT[q.e].ch})` : `l'entraînement ${q.e}${q.sub.l ? " " + q.sub.l + ")" : ""}`;
+const askLabel = q => q.s ? `une notion du cours de SI (${siCh(SDOC[q.s.d])})` : q.m ? `${mTitle(MIT[q.e])} (maths, chapitre ${MIT[q.e].ch})` : `l'entraînement ${q.e}${q.sub.l ? " " + q.sub.l + ")" : ""}`;
 function dailyAsk() { // la question en cours, ou null s'il n'y en a pas (ou plus) aujourd'hui
   const id = PET.kid; if (!id || !isHuman(id)) return null; const st = stgOf(id), lim = ASKN[st], tk = todayKey(); if (!lim) return null;
   let k = DAILY.ask; if (!k || k.day !== tk) k = DAILY.ask = { day: tk, n: 0, q: null, st, seen: [] };
@@ -752,11 +807,16 @@ function startSession(tab, pool, ids, label) {
 }
 // les 4 choix : la bonne réponse et 3 autres réponses du cahier (ou les choix ⓐ ⓑ ⓒ du cahier)
 function buildOpts(q) {
+  // toujours 4 réponses différentes : la bonne et 3 fausses, sans doublon (même à une majuscule ou un accent près)
+  const four = (t, good, bad) => { const k = v => norm([].concat(v).join("|")).replace(/\s+/g, " ").trim(), seen = new Set([k(good)]), out = [{ t, v: good, ok: true }];
+    for (const v of shuffle(bad.slice())) { if (out.length === 4) break; if (v == null || !k(v) || seen.has(k(v))) continue; seen.add(k(v)); out.push({ t, v, ok: false }); }
+    return shuffle(out); };
+  if (q.s) return four("tl", [q.s.a], q.s.x.map(v => [v]));
   if (q.m) { const m = q.m, o = MIT[q.e];
-    if (m.y === "h") return shuffle([{ t: "hl", v: m.g, ok: true }, ...shuffle(m.d.slice(0, m.nf + 1)).slice(0, 3).map(v => ({ t: "hl", v, ok: false }))]);
-    if (m.y === "n" || m.y === "t") { const good = m.y === "n" ? o.nm : o.terms[m.j].t; return shuffle([{ t: "txt", v: good, ok: true }, ...shuffle(m.d.slice()).slice(0, 3).map(v => ({ t: "txt", v, ok: false }))]); }
-    if (m.y === "r") return shuffle([{ t: "crop", it: o.id, j: m.j, ok: true }, ...shuffle(m.d.slice()).slice(0, 3).map(([it, j]) => ({ t: "crop", it, j, ok: false }))]);
-    return shuffle([{ t: "body", it: o.id, ok: true }, ...shuffle(m.d.slice()).slice(0, 3).map(it => ({ t: "body", it, ok: false }))]);
+    if (m.y === "c") return four("tl", m.r.c, m.r.dc);
+    if (m.y === "h") return four("tl", m.r.h, m.r.dh);
+    if (m.y === "x") return four("tl", [m.x.a], m.x.d.map(v => [v]));
+    if (m.y === "n" || m.y === "t") { const good = m.y === "n" ? o.nm : o.terms[m.j].t; return four("txt", good, m.d); }
   }
   const s = q.sub;
   if (s.k === "letter") {
@@ -768,18 +828,34 @@ function buildOpts(q) {
   }
   return shuffle([{ t: "img", src: s.a, ok: true }, ...shuffle((s.d || []).slice()).slice(0, 3).map(src => ({ t: "img", src, ok: false }))]);
 }
-const optHtml = o => o.t === "hl" ? `<span class="otxt hl">${o.v.map(x => "• " + esc(x)).join("<br>")}</span>` : o.t === "let" ? `<span class="lets">${letters(o.v)}</span>` : o.t === "txt" ? `<span class="otxt">${esc(o.v)}</span>` : o.t === "crop" ? mCrop(MIT[o.it], MIT[o.it].rows[o.j]) : o.t === "body" ? mCrop(MIT[o.it], mBody(MIT[o.it]), 2, 1) : `<img class="oimg" src="${o.src}" alt="Proposition" loading="lazy">`;
+// texte du cours : les maths ($…$) avec KaTeX, dans la police du cours (Computer Modern)
+const TXC = new Map();
+function tx(s) {
+  let h = TXC.get(s); if (h != null) return h;
+  h = String(s).split("$").map((p, i) => i % 2 === 0 ? esc(p).replace(/ ([:;?!])/g, "&nbsp;$1") : window.katex ? katex.renderToString(p, { throwOnError: false, output: "html", strict: false }) : esc(p)).join("");
+  TXC.set(s, h); return h;
+}
+const cmLines = (L, cls = "") => L.length === 1 ? `<span class="cm ${cls}">${tx(L[0])}</span>` : `<ul class="cm cml ${cls}">${L.map(l => `<li>${tx(l)}</li>`).join("")}</ul>`;
+const optHtml = o => o.t === "tl" ? cmLines(o.v) : o.t === "hl" ? `<span class="otxt hl">${o.v.map(x => "• " + esc(x)).join("<br>")}</span>` : o.t === "let" ? `<span class="lets">${letters(o.v)}</span>` : o.t === "txt" ? `<span class="otxt">${esc(o.v)}</span>` : o.t === "crop" ? mCrop(MIT[o.it], MIT[o.it].rows[o.j]) : o.t === "body" ? mCrop(MIT[o.it], mBody(MIT[o.it]), 2, 1) : `<img class="oimg" src="${o.src}" alt="Proposition" loading="lazy">`;
 // ce qui change entre une question du cahier de physique-chimie et une question de maths
 function qParts(q, ans) {
+  if (q.s) { // SI : la notion n'est donnée qu'après la réponse (son nom donnerait parfois la réponse)
+    const x = q.s, d = SDOC[x.d], done = ans != null, g = x.g ? "cle" : "reste";
+    return { tag: `SI · ${siCh(d)} · ${esc(d.t)}`, title: `<b>${done ? tx(x.nt) : "Question de cours"}</b> · <span class="small">${x.g ? "⭐ " : "📚 "}${SG[g]}</span>`,
+      intro: "", fig: `<div class="cmq">${cmLines([x.q])}</div>`, qtext: "Quelle est la réponse ?", hint: "Quelle est la réponse du cours ?", ansT: "Réponse du cours", ans: cmLines([x.a]),
+      more: `<details class="corr" open><summary>La page du cours : ${siCh(d)}, page ${x.p}</summary><p class="small">La page du cours où se trouve cette notion. Touche-la pour l'agrandir.</p><div class="pages">${siFig(x.d, x.p)}</div><p><a href="#/sip/${d.n}/${x.p}">Feuilleter autour de cette page ›</a> · <a href="#/sn/${x.id}">La fiche de la notion ›</a> · <a href="#/sc/${d.n}">Tout le cours ›</a></p></details>` };
+  }
   if (q.m) {
     const m = q.m, o = MIT[q.e], c = MCH[o.ch], hb = o.rows[o.hb], done = ans != null;
     let fig = "", ask = "", box = "";
     if (m.y === "n") { fig = mFig(o, done ? [] : [[...hb, `${o.k}${o.num ? " " + o.num : ""} ( … ? … )`]], done ? [hb] : []); ask = "Quel est le nom de ce résultat ?"; box = `<b>${esc(mTitle(o))}</b>`; }
     else if (m.y === "t") { const tt = norm(o.terms[m.j].t), B = o.terms.filter(x => norm(x.t) === tt).map(x => x.b); fig = mFig(o, done ? [] : B.map(b => [...b, "?"]), done ? B : []); ask = "Quel est le mot (ou groupe de mots) caché ?"; box = `<b>« ${esc(o.terms[m.j].t)} »</b>`; }
-    else if (m.y === "r") { const r = o.rows[m.j]; fig = mFig(o, done ? [] : [[...r, "Quelle ligne manque ?"]], done ? [r] : []); ask = "Quelle est la ligne cachée ?"; box = mCrop(o, r); }
-    else if (m.y === "h") { fig = `<div class="ename">${esc(mTitle(o))}</div><p><b>Conclusion :</b> ${esc(m.c)}</p>`; ask = "Quelles sont les hypothèses de ce théorème ?"; box = `<ul class="hyps">${m.g.map(x => `<li>${esc(x)}</li>`).join("")}</ul>${done ? mFig(o) : ""}`; }
-    else { fig = `<div class="ename">${esc(mTitle(o))}</div>`; ask = `Quel est l'énoncé du cours ?`; box = mFig(o); }
-    return { tag: `Maths · Ch. ${o.ch} · ${esc(c.t)}`, title: `<b>${esc(m.y === "e" ? o.k : m.y === "n" ? "Résultat à reconnaître" : mTitle(o))}</b>${o.sec ? ` · <span class="small">${esc(o.sec)}${o.sub ? " · " + esc(o.sub) : ""}</span>` : ""}`,
+    else if (m.y === "c") { const r = m.r; fig = `<div class="cmq"><b>Hypothèses</b>${cmLines(r.h.length ? r.h : ["(aucune hypothèse particulière)"])}<b>Conclusion</b><span class="cmhide">?</span></div>`;
+      ask = "Quelle est la conclusion de ce résultat ?"; box = `${cmLines(r.c)}${done ? mFig(o) : ""}`; }
+    else if (m.y === "h") { const r = m.r; fig = `<div class="cmq"><b>Hypothèses</b><span class="cmhide">?</span><b>Conclusion</b>${cmLines(r.c)}</div>`;
+      ask = "Quelles sont toutes les hypothèses de ce résultat ?"; box = `${cmLines(r.h)}${done ? mFig(o) : ""}`; }
+    else if (m.y === "x") { fig = `<div class="cmq">${cmLines(m.x.q)}</div>`; ask = "Quelle est la réponse ?"; box = `${cmLines([m.x.a])}${done ? mFig(o) : ""}`; }
+    return { tag: `Maths · Ch. ${o.ch} · ${esc(c.t)}`, title: `<b>${esc(m.y === "n" ? "Résultat à reconnaître" : mTitle(o))}</b>${o.sec ? ` · <span class="small">${esc(o.sec)}${o.sub ? " · " + esc(o.sub) : ""}</span>` : ""}`,
       intro: "", fig, qtext: ask, hint: "Quelle est la réponse du cours ?", ansT: "Réponse du cours", ans: box,
       more: `${mExtras(o, true)}<details class="corr"><summary>Fiche complète : les pages du cours</summary><p class="small">${o.pages.length > 1 ? "Les pages" : "La page"} du chapitre où se trouve ce résultat. Touche une page pour l'agrandir.</p>${mPagesHtml(o)}<p><a href="#/mi/${o.id}">Revoir cet élément du cours ›</a> · <a href="#/ch/${o.ch}">Tout le chapitre ›</a></p></details>` };
   }
@@ -811,7 +887,7 @@ function viewQuiz() {
   else {
     const opts = S.opts.map((o, i) => { let cls = ""; if (ans != null) cls = o.ok ? "good" : i === ans ? "bad" : "dim";
       return `<button class="opt popt ${o.t === "txt" || o.t === "let" ? "" : "wide"} ${cls}" data-act="answer" data-i="${i}" ${ans != null ? "disabled" : ""}><span class="k">${"ABCD"[i]}</span><span class="ov2">${optHtml(o)}</span></button>`; }).join("");
-    body = `<div class="small multi-hint">${ans == null ? Q.hint : ""}</div><div class="opts popts ${S.opts.some(o => o.t === "body" || o.t === "crop" || o.t === "hl") ? "stack1" : ""}">${opts}</div>`;
+    body = `<div class="small multi-hint">${ans == null ? Q.hint : ""}</div><div class="opts popts ${S.opts.some(o => o.t === "body" || o.t === "crop" || o.t === "hl" || o.t === "tl") ? "stack1" : ""}">${opts}</div>`;
   }
   let after = "";
   if (ans != null) {
@@ -851,7 +927,7 @@ function answer(i) {
   const good = S.good = !!S.opts[i].ok;
   S.wiped = false; S.undo = good ? null : { srs: SRS[q.id] ? { ...SRS[q.id] } : null, p: PROG[q.id] ? { ...PROG[q.id] } : null, run: PET.run, petRun: PET.petRun, bad: PET.bad, ko: PET.koCount };
   const lv0 = level(xp()), again = !!PROG[q.id]?.r, p = PROG[q.id] || { n: 0, ok: 0 };
-  srsNote(q.id, good); note(p, good); if (!p.n) p.f = good ? 1 : 0; p.n = (p.n || 0) + 1; p.ok = (p.ok || 0) + (good ? 1 : 0); p.r = good ? 1 : 0; p.t = Date.now(); PROG[q.id] = p; save(K_PROG, PROG); markSeen(); if (good && !q.m) giftToast(sectCheck());
+  srsNote(q.id, good); note(p, good); if (!p.n) p.f = good ? 1 : 0; p.n = (p.n || 0) + 1; p.ok = (p.ok || 0) + (good ? 1 : 0); p.r = good ? 1 : 0; p.t = Date.now(); PROG[q.id] = p; save(K_PROG, PROG); markSeen(); if (good && !q.m && !q.s) giftToast(sectCheck());
   S.exoGift = null; if (good) { const exo = QBY[q.e] || []; if (exo.length && exo.every(x => PROG[x.id]?.r) && !EXOG.includes(q.e)) { EXOG.push(q.e); save(K_EXOG, EXOG); const pool = SHOP.items.filter(i => !WARD.got.includes(i.id)); if (pool.length) { const it = pickOne(pool); WARD.got.push(it.id); save(K_WARD, WARD); S.exoGift = it.id; } } } // exercice entièrement résolu : un vêtement offert
   if (good && again) { WARD.spent = (WARD.spent || 0) + 5 * q.clk; save(K_WARD, WARD); } // question déjà maîtrisée : moitié moins d'XP à dépenser
   GW = q.clk; S.ev = good ? goodAnswer() : badAnswer(); GW = 1; if (S.undo) S.undo.rate = !!S.ev.rate; if (!good && S.ask) askOver(S); S.ev.fresh = syncUnlocks().map(a => a.id);
@@ -917,7 +993,7 @@ function fitStage() {
     family(fb, a, x0, la, Math.min(la, 130 * m.a), 150 * m.d, 520, true); }
 }
 addEventListener("resize", fitStage);
-const zoneFiches = z => "Questions de : " + [...new Set((ZQ[z] || []).map(q => q.f))].sort((a, b) => a - b).map(n => FICHE[n].maths ? "maths ch. " + FICHE[n].ch : "fiche " + n).join(", ");
+const zoneFiches = z => "Questions de : " + [...new Set((ZQ[z] || []).map(q => q.f))].sort((a, b) => a - b).map(n => FICHE[n].si ? "SI " + siCh(SDOC[FICHE[n].d]).toLowerCase() : FICHE[n].maths ? "maths ch. " + FICHE[n].ch : "fiche " + n).join(", ");
 function zonePanel(z) {
   const s = zstat(z), left = s.total - s.ok, got = gotIn(z), n = got.length;
   const nextMiss = Math.max(1, Math.ceil((n + 1) * s.total / STEPS - 1e-9) - s.ok);
@@ -1232,7 +1308,7 @@ function parkLoop(ts) {
   parkDraw();
 }
 // ---------- Un jeu de la garderie offert pour chaque chapitre de physique-chimie réussi ----------
-const GS = (() => { const L = PARC.rewardOrder ? PARC.rewardOrder() : [], m = {}, back = {}; let n = 0; for (const k of Object.keys(SECT)) { const f = FICHE[SECT[k].f]; if (!f || f.maths || !SECT[k].ids.length) continue; const id = L[n++]; if (id) { m[k] = id; back[id] = k; } } return { m, back }; })();
+const GS = (() => { const L = PARC.rewardOrder ? PARC.rewardOrder() : [], m = {}, back = {}; let n = 0; for (const k of Object.keys(SECT)) { const f = FICHE[SECT[k].f]; if (!f || f.maths || f.si || !SECT[k].ids.length) continue; const id = L[n++]; if (id) { m[k] = id; back[id] = k; } } return { m, back }; })();
 PET.park.won ||= {}; PET.park.items.forEach(i => { i.x = Math.max(60, Math.min(PK.W - 60, i.x)); i.y = Math.max(300, Math.min(PK.H - 20, i.y)); }); // éléments posés dans un parc d'une autre taille
 const sectOk = k => SECT[k].ids.filter(id => PROG[id] && PROG[id].r === 1).length;
 const sectName = k => `« ${SECT[k].t} » (fiche ${SECT[k].f})`;
@@ -1289,6 +1365,9 @@ function render() {
     else if (p0 === "ch") { title = "Maths · chapitre " + p1; html = viewChap(Number(p1)); }
     else if (p0 === "mi") { title = "Maths"; html = viewMItem(p1); }
     else if (p0 === "mp") { title = "Maths · chapitre " + p1; html = viewMPage(Number(p1), p2); }
+    else if (p0 === "sc") { title = "SI · " + (SDOC[p1] ? siCh(SDOC[p1]) : "cours"); html = viewSiDoc(Number(p1)); }
+    else if (p0 === "sn") { title = "SI · notion"; html = viewSiNote(p1); }
+    else if (p0 === "sip") { title = "SI · " + (SDOC[p1] ? siCh(SDOC[p1]) : "cours"); html = viewSiPage(Number(p1), p2); }
     else if (p0 === "corps") { title = "Mon personnage"; html = viewCorps(); }
     else if (p0 === "menagerie") { title = "Ma ménagerie"; html = viewMenagerie(); }
     else if (p0 === "garderie") { title = "La garderie"; html = viewGarderie(); }
@@ -1300,7 +1379,7 @@ function render() {
   } catch (e) { console.error(e); html = `<div class="card">Erreur : ${esc(e.message)} <a href="#/g">Accueil</a></div>`; }
   renderTabs(tab);
   $("#app").innerHTML = pkHtml(html); $("#title").textContent = title; document.title = p0 === "g" ? "J'adore les maths et la chimie" : title + " · J'adore les maths et la chimie"; document.body.classList.toggle("inquiz", p0 === "quiz" && !!SESSION && SESSION.pos < SESSION.ids.length);
-  const nav = TABS.some(t => t.id === p0) || p0 === "quiz" ? "g" : ["cours", "fiche", "ent", "page", "ch", "mi", "mp"].includes(p0) ? "cours" : p0;
+  const nav = TABS.some(t => t.id === p0) || p0 === "quiz" ? "g" : ["cours", "fiche", "ent", "page", "ch", "mi", "mp", "sc", "sn", "sip"].includes(p0) ? "cours" : p0;
   document.querySelectorAll(".bottom-nav a").forEach(a => a.classList.toggle("active", a.dataset.n === nav));
   if (p0 === "reglages") offlineInfo();
   fitStage(); parkStart(); offCard(); fitStage(); hydrateArts(); hydratePk(); LAST = location.hash;
@@ -1440,8 +1519,8 @@ const ACT = {
   ask: () => startAsk(), erase: () => eraseError(),
   redoKo: () => startSession(SESSION.tab, "ko", shuffle(SESSION.wrong.slice()), "Erreurs de la série"),
   flag: () => { const id = SESSION.ids[SESSION.pos]; if (FLAGS[id]) delete FLAGS[id]; else FLAGS[id] = Date.now(); save(K_FLAG, FLAGS); render(); toast(FLAGS[id] ? "Question signalée : retrouve-la dans Réglages." : "Signalement retiré."); },
-  ficheQuiz: el => { const n = Number(el.dataset.f), f = FICHE[n], L = ficheQs(n); if (!L.length) return; let ids = orderIds(L); if (SET.len < 100) ids = ids.slice(0, SET.len); startSession(f.maths ? "maths" : f.chimie ? "chimie" : "physique", "todo", ids, f.maths ? `Maths · chapitre ${f.ch} · ${f.t}` : `Fiche ${n} · ${f.t}`); },
-  entQuiz: el => { const id = el.dataset.e, L = QBY[id] || []; if (!L.length) return; startSession(MIT[id] ? "maths" : FICHE[ENT[id].f].chimie ? "chimie" : "physique", "todo", L.slice().sort((a, b) => a.i - b.i).map(q => q.id), MIT[id] ? mTitle(MIT[id]) : `Entraînement ${id}`); },
+  ficheQuiz: el => { const n = Number(el.dataset.f), f = FICHE[n], L = ficheQs(n); if (!L.length) return; let ids = orderIds(L); if (SET.len < 100) ids = ids.slice(0, SET.len); startSession(f.si ? "si" : f.maths ? "maths" : f.chimie ? "chimie" : "physique", "todo", ids, f.si ? `SI · ${siCh(SDOC[f.d])} · ${f.t}` : f.maths ? `Maths · chapitre ${f.ch} · ${f.t}` : `Fiche ${n} · ${f.t}`); },
+  entQuiz: el => { const id = el.dataset.e, L = QBY[id] || []; if (!L.length) return; startSession(SIQ[id] ? "si" : MIT[id] ? "maths" : FICHE[ENT[id].f].chimie ? "chimie" : "physique", "todo", L.slice().sort((a, b) => a.i - b.i).map(q => q.id), SIQ[id] ? "SI · une notion" : MIT[id] ? mTitle(MIT[id]) : `Entraînement ${id}`); },
   reveal: () => { const S = SESSION; if (!S || S.revealed) return; S.revealed = true; saveSession(); render(); document.querySelector(".popts")?.scrollIntoView({ behavior: "smooth", block: "nearest" }); },
   fSel: el => { const F = filt(el.dataset.tab), n = Number(el.dataset.n); F.fiches = F.fiches.includes(n) ? F.fiches.filter(x => x !== n) : [...F.fiches, n]; save(K_SET, SET); OPENS.filt = true; render(); },
   fAll: el => { filt(el.dataset.tab).fiches = []; save(K_SET, SET); render(); },
@@ -1450,8 +1529,10 @@ const ACT = {
   pSel: el => { filt(el.dataset.tab).pic = el.dataset.k; save(K_SET, SET); OPENS.filt = true; render(); },
   kSel: el => { const F = filt(el.dataset.tab), k = el.dataset.k; F.kd = F.kd.includes(k) ? F.kd.filter(x => x !== k) : [...F.kd, k]; save(K_SET, SET); OPENS.filt = true; render(); },
   qSel: el => { const F = filt(el.dataset.tab), k = el.dataset.k; F.qt = F.qt.includes(k) ? F.qt.filter(x => x !== k) : [...F.qt, k]; save(K_SET, SET); OPENS.filt = true; render(); },
+  sgSel: el => { const F = filt(el.dataset.tab), k = el.dataset.k; F.sg = F.sg.includes(k) ? F.sg.filter(x => x !== k) : [...F.sg, k]; save(K_SET, SET); OPENS.filt = true; render(); },
+  siQuiz: el => { const n = Number(el.dataset.d), g = el.dataset.g, L = ficheQs(siF(n)).filter(q => q.sg === g); if (!L.length) return; let ids = shuffle(L.map(q => q.id)); if (SET.len < 100) ids = ids.slice(0, SET.len); startSession("si", "todo", ids, `${siCh(SDOC[n])} · ${SG[g]}`); },
   oSel: el => { SET.order = el.dataset.k; save(K_SET, SET); render(); },
-  rndAll: el => { const t = TABS.find(x => x.id === el.dataset.tab) || TABS[0]; let ids = orderIds(questionsOf(t.id, false), "rnd"); if (SET.len < 100) ids = ids.slice(0, SET.len); startSession(t.id, "todo", ids, t.id === "g" ? "Tout, au hasard" : `Tout ${t.label.toLowerCase()}, au hasard`); },
+  rndAll: el => { const t = TABS.find(x => x.id === el.dataset.tab) || TABS[0]; let ids = orderIds(questionsOf(t.id, false), "rnd"); if (SET.len < 100) ids = ids.slice(0, SET.len); startSession(t.id, "todo", ids, t.id === "g" ? "Tout, au hasard" : t.id === "si" ? "Toute la SI, au hasard" : `Tout ${t.label.toLowerCase()}, au hasard`); },
   rndF: el => { const t = TABS.find(x => x.id === el.dataset.tab) || TABS[0]; let ids = orderIds(questionsOf(t.id)); if (SET.len < 100) ids = ids.slice(0, SET.len); startSession(t.id, "todo", ids, `${t.label} : ma sélection`); },
   koX: el => { KOX = Number(el.dataset.x); render(); },
   koGo: el => { const t = TABS.find(x => x.id === el.dataset.tab) || TABS[0], L = questionsOf(t.id).filter(q => koTimes(q) >= KOX); if (!L.length) return; let ids = SET.order === "ent" ? orderIds(L) : L.slice().sort((a, b) => koTimes(b) - koTimes(a) || Math.random() - .5).map(q => q.id); if (SET.len < 100) ids = ids.slice(0, SET.len); startSession(t.id, "ko", ids, `Ratées au moins ${plural(KOX, "fois", "fois")}`); },
@@ -1459,7 +1540,7 @@ const ACT = {
   dlPhys: el => dlCourse(el),
   dlAll: el => dlCourse(el, async () => { const c = await caches.open(CNAME); for (const p of offPacks()) { try { const u = p + ".js"; if (!(await c.match(u))) { const r = await fetch(u); if (r.ok) await c.put(u, r); } } catch {} } }),
   flagQuiz: () => startSession(null, "todo", Object.keys(FLAGS).filter(id => BY_ID[id]), "Questions signalées"),
-  copyFlags: async () => { const txt = Object.keys(FLAGS).map(id => BY_ID[id]).filter(Boolean).map(q => q.m ? `- [${q.id}] Maths, chapitre ${MIT[q.e].ch} · ${mTitle(MIT[q.e])} · ${MQT[q.qt]}` : `- [${q.id}] Entraînement ${q.e}${q.sub.l ? " " + q.sub.l + ")" : ""} · ${ENT[q.e].t}`).join("\n"); try { await navigator.clipboard.writeText(txt); MSG = "Liste copiée : tu peux la coller dans un message."; } catch { MSG = "Copie impossible sur ce navigateur."; } render(); },
+  copyFlags: async () => { const txt = Object.keys(FLAGS).map(id => BY_ID[id]).filter(Boolean).map(q => q.s ? `- [${q.id}] SI, ${siCh(SDOC[q.s.d])} · ${q.s.nt} · page ${q.s.p}` : q.m ? `- [${q.id}] Maths, chapitre ${MIT[q.e].ch} · ${mTitle(MIT[q.e])} · ${MQT[q.qt]}` : `- [${q.id}] Entraînement ${q.e}${q.sub.l ? " " + q.sub.l + ")" : ""} · ${ENT[q.e].t}`).join("\n"); try { await navigator.clipboard.writeText(txt); MSG = "Liste copiée : tu peux la coller dans un message."; } catch { MSG = "Copie impossible sur ce navigateur."; } render(); },
   export: () => {
     const data = { app: "jadmaths", version: 1, exportedAt: new Date().toISOString(), progress: PROG, flags: FLAGS, body: BODY, pet: PET, daily: DAILY, tableaux: TAB, garderobe: WARD, settings: SET, srs: SRS, jours: DAYS };
     const nm = `jadore-maths-chimie-progression-${todayKey()}.json`, txt = JSON.stringify(data);
@@ -1526,7 +1607,7 @@ const catOk = (q, c) => c === "g" || q.c === c;
 function srsDue(c = SRS_CAT(), until = Date.now()) { const out = []; for (const q of QS) { if (!catOk(q, c)) continue; const s = srsOf(q.id); if (s && s.d <= until) out.push([q, s]); } return out.sort((a, b) => a[1].b - b[1].b || a[1].d - b[1].d); }
 function viewEspace() {
   const c = SRS_CAT(), now = Date.now(), due = srsDue(c, now), ko = due.filter(x => x[1].b === 0).length, ok = due.length - ko, n = Math.min(due.length, SET.srsN || 20);
-  const cats = [["g", "Tout"], ["physique", "Physique"], ["chimie", "Chimie"], ["maths", "Maths"]];
+  const cats = [["g", "Tout"], ["physique", "Physique"], ["chimie", "Chimie"], ["maths", "Maths"], ["si", "SI"]];
   const L = QS.filter(q => catOk(q, c)).map(q => srsOf(q.id)).filter(Boolean), boxes = SRS_D.map((_, b) => L.filter(s => s.b === b).length);
   const end0 = new Date(); end0.setHours(23, 59, 59, 999);
   const fut = Array.from({ length: 7 }, (_, i) => { const a = end0.getTime() + i * DAYMS, z = a + DAYMS; return [i, L.filter(s => s.d > a && s.d <= z).length]; }), fmax = Math.max(1, ...fut.map(x => x[1]));
@@ -1548,31 +1629,31 @@ function viewEspace() {
 function dayCounts(n) { const out = [], fromProg = {}; for (const id in PROG) { const t = PROG[id].t; if (t) { const k = dayKeyOf(t); fromProg[k] = (fromProg[k] || 0) + 1; } }
   for (let i = n - 1; i >= 0; i--) { const t = Date.now() - i * DAYMS, k = dayKeyOf(t), D = DAYS[k]; out.push({ k, t, n: D ? D.n : fromProg[k] || 0, ok: D ? D.ok : null }); } return out; }
 function viewBord() {
-  const cats = [["physique", "Physique"], ["chimie", "Chimie"], ["maths", "Maths"]], days = dayCounts(14), mx = Math.max(1, ...days.map(d => d.n));
+  const cats = [["physique", "Physique"], ["chimie", "Chimie"], ["maths", "Maths"], ["si", "SI"]], days = dayCounts(14), mx = Math.max(1, ...days.map(d => d.n));
   let streak = 0; for (let i = days.length - 1; i >= 0; i--) { if (days[i].n) streak++; else if (i < days.length - 1) break; }
   const today = days[days.length - 1], due = srsDue("g").length, dn = ["D", "L", "M", "M", "J", "V", "S"];
   const fs = Object.values(FICHE).map(f => { const L = ficheQs(f.n), s = stats(L); return { f, s }; }).filter(x => x.s.total);
   const weak = fs.filter(x => x.s.ko).sort((a, b) => b.s.ko / Math.max(1, b.s.done) - a.s.ko / Math.max(1, a.s.done) || b.s.ko - a.s.ko).slice(0, 6);
   const full = fs.filter(x => x.s.ok === x.s.total).length, started = fs.filter(x => x.s.done).length;
-  const fLink = f => f.maths ? `#/ch/${f.ch}` : `#/fiche/${f.n}`, fName = f => f.maths ? `Maths · ch. ${f.ch} · ${f.t}` : `Fiche ${f.n} · ${f.t}`;
+  const fLink = f => f.si ? `#/sc/${f.d}` : f.maths ? `#/ch/${f.ch}` : `#/fiche/${f.n}`, fName = f => f.si ? `SI · ${siCh(SDOC[f.d])} · ${f.t}` : f.maths ? `Maths · ch. ${f.ch} · ${f.t}` : `Fiche ${f.n} · ${f.t}`;
   return `<p><a href="#/g">← Accueil</a></p>
   <section class="card"><h2>📊 Tableau de bord</h2>
-    <div class="kpis"><div><b>${today.n}</b><span class="small">questions aujourd'hui${today.ok != null && today.n ? ` (${Math.round(today.ok / today.n * 100)} % justes)` : ""}</span></div><div><b>${streak}</b><span class="small">${streak > 1 ? "jours d'affilée" : "jour d'affilée"}</span></div><div><b>${full}</b><span class="small">fiches ou chapitres finis (sur ${fs.length})</span></div><div><b>${due}</b><span class="small"><a href="#/espace">à revoir aujourd'hui</a></span></div></div>
+    <div class="kpis"><div><b>${today.n}</b><span class="small">questions aujourd'hui${today.ok != null && today.n ? ` (${Math.round(today.ok / today.n * 100)} % justes)` : ""}</span></div><div><b>${streak}</b><span class="small">${streak > 1 ? "jours d'affilée" : "jour d'affilée"}</span></div><div><b>${full}</b><span class="small">fiches, chapitres ou cours finis (sur ${fs.length})</span></div><div><b>${due}</b><span class="small"><a href="#/espace">à revoir aujourd'hui</a></span></div></div>
     <h3 class="th">Les 14 derniers jours</h3><div class="srsbars">${days.map(d => `<div class="sb"><span class="small">${d.n || ""}</span><i style="height:${Math.round(d.n / mx * 70) + 2}px"></i><span class="small">${dn[new Date(d.t).getDay()]}</span></div>`).join("")}</div></section>
   <section class="card"><h3>Par matière</h3>${cats.map(([k, l]) => { const s = stats(QS.filter(q => q.c === k)); return `<p style="margin:10px 0 4px"><b>${l}</b> <span class="small">${s.done} / ${s.total} faites · ${s.done ? Math.round(s.ok / s.done * 100) : 0} % réussies</span></p>${progressBlock(s)}`; }).join("")}
-    <p class="small">${started} fiches ou chapitres commencés.</p></section>
+    <p class="small">${started} fiches, chapitres ou cours commencés.</p></section>
   ${weak.length ? `<section class="card"><h3>À retravailler en priorité</h3><div class="list">${weak.map(({ f, s }) => `<a href="${fLink(f)}"><span>${esc(fName(f))}</span><span class="small">${s.ko} erreur${s.ko > 1 ? "s" : ""} sur ${s.done} faites</span></a>`).join("")}</div>
     <div class="actions"><a class="btn" href="#/erreurs">📕 Ma fiche d'erreurs</a></div></section>` : ""}`;
 }
 // ---------- Fiche d'erreurs ----------
-const qLabel = q => q.m ? `${mTitle(MIT[q.e])} · ${MQT[q.qt]}` : `Entraînement ${q.e}${q.sub.l ? " " + q.sub.l + ")" : ""} · ${ENT[q.e].t}`;
-const qHref = q => q.m ? `#/mi/${q.e}` : `#/ent/${q.e}`;
+const qLabel = q => q.s ? `${q.s.nt.replace(/\$/g, "")} · ${SG[q.sg]}` : q.m ? `${mTitle(MIT[q.e])} · ${MQT[q.qt]}` : `Entraînement ${q.e}${q.sub.l ? " " + q.sub.l + ")" : ""} · ${ENT[q.e].t}`;
+const qHref = q => q.s ? `#/sn/${q.e}` : q.m ? `#/mi/${q.e}` : `#/ent/${q.e}`;
 const errList = () => { const c = SET.errCat || "g", all = SET.errAll; return QS.filter(q => catOk(q, c) && (status(q) === "ko" || all && koTimes(q) > 0)); };
 function viewErreurs() {
   const c = SET.errCat || "g", L = errList(), G = new Map();
   for (const q of L) { const k = q.f; if (!G.has(k)) G.set(k, []); G.get(k).push(q); }
-  const fName = n => { const f = FICHE[n]; return f.maths ? `Maths · chapitre ${f.ch} · ${f.t}` : `Fiche ${n} · ${f.t}`; };
-  const cats = [["g", "Tout"], ["physique", "Physique"], ["chimie", "Chimie"], ["maths", "Maths"]];
+  const fName = n => { const f = FICHE[n]; return f.si ? `SI · ${siCh(SDOC[f.d])} · ${f.t}` : f.maths ? `Maths · chapitre ${f.ch} · ${f.t}` : `Fiche ${n} · ${f.t}`; };
+  const cats = [["g", "Tout"], ["physique", "Physique"], ["chimie", "Chimie"], ["maths", "Maths"], ["si", "SI"]];
   const ago = t => { if (!t) return ""; const d = Math.floor((Date.now() - t) / DAYMS); return d <= 0 ? "aujourd'hui" : d === 1 ? "hier" : `il y a ${d} jours`; };
   return `<p><a href="#/g">← Accueil</a></p>
   <section class="card"><h2>📕 Ma fiche d'erreurs</h2>
@@ -1581,10 +1662,10 @@ function viewErreurs() {
     <p class="big" style="margin-top:10px">${L.length ? plural(L.length, "question") : "Aucune erreur ici 🎉"}</p>
     ${L.length ? `<div class="actions"><button class="primary" data-act="errGo">M'interroger sur toute la fiche</button><button data-act="errCopy">Copier la liste</button></div>` : ""}</section>
   ${[...G.entries()].sort((a, b) => a[0] - b[0]).map(([n, Q]) => `<section class="card"><h3>${esc(fName(n))} <span class="small">${Q.length}</span></h3>
-    <div class="list">${Q.map(q => { const p = PROG[q.id] || {}; return `<a href="${qHref(q)}"><span>${esc(qLabel(q))}</span><span class="small">${status(q) === "ko" ? "❌" : "✅"} ratée ${koTimes(q)} fois · ${ago(p.t)}</span></a><details class="corr errd" data-id="${q.id}"><summary>La bonne réponse${q.m ? "" : " et le corrigé"}</summary><div></div></details>`; }).join("")}</div>
+    <div class="list">${Q.map(q => { const p = PROG[q.id] || {}; return `<a href="${qHref(q)}"><span>${esc(qLabel(q))}</span><span class="small">${status(q) === "ko" ? "❌" : "✅"} ratée ${koTimes(q)} fois · ${ago(p.t)}</span></a><details class="corr errd" data-id="${q.id}"><summary>La bonne réponse${q.m ? "" : q.s ? " et la page du cours" : " et le corrigé"}</summary><div></div></details>`; }).join("")}</div>
     <div class="actions"><button data-act="errGo" data-f="${n}">M'interroger sur ces ${Q.length}</button></div></section>`).join("")}`;
 }
-const errBody = q => { if (q.m) { const o = MIT[q.e]; return `${q.qt === "h" ? `<ul class="hyps">${q.m.g.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}${mFig(o)}`; } return `<div class="ansbox"><b>Réponse du cahier</b>${ansHtml(q.sub)}</div><details class="corr"><summary>Corrigé détaillé</summary>${corrHtml(q.sub)}</details>`; };
+const errBody = q => { if (q.s) { const x = q.s; return `<div class="cmq">${cmLines([x.q])}<b>Réponse</b>${cmLines([x.a])}</div><div class="pages">${siFig(x.d, x.p)}</div>`; } if (q.m) { const o = MIT[q.e]; return `${q.m.r ? `<div class="cmq"><b>Hypothèses</b>${cmLines(q.m.r.h.length ? q.m.r.h : ["(aucune hypothèse particulière)"])}<b>Conclusion</b>${cmLines(q.m.r.c)}</div>` : q.m.x ? `<div class="cmq">${cmLines(q.m.x.q)}<b>Réponse</b>${cmLines([q.m.x.a])}</div>` : ""}${mFig(o)}`; } return `<div class="ansbox"><b>Réponse du cahier</b>${ansHtml(q.sub)}</div><details class="corr"><summary>Corrigé détaillé</summary>${corrHtml(q.sub)}</details>`; };
 document.addEventListener("toggle", e => { const d = e.target; if (!d.classList || !d.classList.contains("errd") || !d.open || d.dataset.done) return; const q = BY_ID[d.dataset.id]; if (!q) return; d.dataset.done = 1; d.lastElementChild.innerHTML = pkHtml(errBody(q)); hydratePk(d); }, true);
 // ---------- Les trois entrées, discrètes, sur l'accueil ----------
 const revTools = () => `<div class="revtools"><a href="#/espace">🔁 <span>Révisions espacées</span></a><a href="#/bord">📊 <span>Tableau de bord</span></a><a href="#/erreurs">📕 <span>Fiche d'erreurs</span></a></div>`;
@@ -1595,7 +1676,7 @@ Object.assign(ACT, {
   errCat: el => { SET.errCat = el.dataset.k; save(K_SET, SET); render(); },
   errAll: () => { SET.errAll = !SET.errAll; save(K_SET, SET); render(); },
   errGo: el => { const f = el.dataset.f, L = errList().filter(q => !f || q.f === Number(f)).map(q => q.id); if (!L.length) return; startSession(SET.errCat || "g", "ko", L, "Fiche d'erreurs"); },
-  errCopy: async () => { const txt = errList().map(q => `- ${q.m ? "Maths, chapitre " + MIT[q.e].ch : "Fiche " + q.f} · ${qLabel(q)} (ratée ${koTimes(q)} fois)`).join("\n"); try { await navigator.clipboard.writeText(txt); toast("Liste copiée.", "ok"); } catch { toast("Copie impossible sur cet appareil."); } }
+  errCopy: async () => { const txt = errList().map(q => `- ${q.s ? "SI, " + siCh(SDOC[q.s.d]) : q.m ? "Maths, chapitre " + MIT[q.e].ch : "Fiche " + q.f} · ${qLabel(q)} (ratée ${koTimes(q)} fois)`).join("\n"); try { await navigator.clipboard.writeText(txt); toast("Liste copiée.", "ok"); } catch { toast("Copie impossible sur cet appareil."); } }
 });
 (() => { const st = document.createElement("style"); st.textContent = `.revtools{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 14px}.revtools a{display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center;padding:10px 6px;border-radius:16px;background:var(--card);border:1px solid var(--line);box-shadow:var(--shadow);color:var(--ink);text-decoration:none;font-size:1.3rem}.revtools a span{font-size:.82rem;font-weight:800}
 .srsbars{display:flex;align-items:flex-end;gap:6px;height:110px;margin-top:8px}.srsbars .sb{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:2px;height:100%}.srsbars i{display:block;width:100%;max-width:34px;border-radius:6px 6px 2px 2px;background:var(--accent)}
@@ -1648,7 +1729,10 @@ const awayMsg = r => `📲 ${plural(r.n, "réponse")} ${r.n > 1 ? "prises" : "pr
 render();
 if (away.n) toast(awayMsg(away), "ok");
 window.addEventListener("storage", e => { if (e.key !== K_PROG || !e.newValue) return; PROG = load(K_PROG, {}); const w = catchUp(); if (route()[0] !== "quiz") render(); if (w.n) toast(awayMsg(w), "ok"); });
-showDaily(); document.addEventListener("visibilitychange", () => { if (!document.hidden) showDaily(); });
+showDaily(); document.addEventListener("visibilitychange", () => { if (!document.hidden) { showDaily(); fxNewDay(); } });
+// l'appli peut rester ouverte (ou en arrière-plan) d'un jour sur l'autre : la formule du jour change quand même
+function fxNewDay() { if (!window.FORMULES || FX.day === fxDay()) return; fxSync(); if (route()[0] === "corps" && !document.querySelector(".modal")) render(); }
+window.addEventListener("pageshow", fxNewDay); window.addEventListener("focus", fxNewDay); setInterval(fxNewDay, 60000);
 if (retro.length) toast(`🎁 ${plural(retro.length, "accessoire")} pour ton compagnon, pour tes niveaux déjà atteints !`, "ok");
 try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch {}
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});

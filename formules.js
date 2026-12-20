@@ -1,6 +1,6 @@
 "use strict";
 // ============================================================================
-//  LA FORMULE DU JOUR : une formule à connaître (maths, physique, chimie),
+//  LA FORMULE DU JOUR : une formule à connaître (maths, physique, chimie, SI),
 //  rangée avec le chapitre de ton cours d'où elle vient. Chaque jour :
 //   1) la formule du jour, en entier, avec ses hypothèses ;
 //   2) un « rappel éclair » : une formule déjà vue, dont un morceau est caché.
@@ -17,7 +17,7 @@
   const bin = (n, k) => `<span class="fx-bin"><span class="fx-par">(</span><span class="fx-fr fx-nb"><span>${n}</span><span>${k}</span></span><span class="fx-par">)</span></span>`;
   const op = n => `<span class="fx-o">${n}</span>`;                                             // div, rot, grad…
   const d = (a, b) => fr("d" + a, "d" + b), pd = (a, b) => fr("∂" + a, "∂" + b);
-  const M = "Maths", PH = "Physique", CH = "Chimie";
+  const M = "Maths", PH = "Physique", CH = "Chimie", SI = "SI";
   // [id, domaine, nom, partie gauche, signe, partie droite, hypothèses, [libellé du cours, lien]]
   const L = [
     ["grassmann", M, "Formule de Grassmann", "dim(F + G)", "=", "dim F + dim G − dim(F ∩ G)", "F et G sous-espaces vectoriels de dimension finie.", ["Ch. 1 · Espaces vectoriels", "#/mi/m1-098"]],
@@ -43,6 +43,15 @@
     ["ipp", M, "Intégration par parties", `${I("a", "b")} f′(t) g(t) dt`, "=", `[f(t) g(t)]<sub>a</sub><sup>b</sup> − ${I("a", "b")} f(t) g′(t) dt`, "f et g continues, de classe C<sup>1</sup> par morceaux sur I, (a, b) ∈ I<sup>2</sup>.", ["Ch. 7 · Dérivation et intégration", "#/mi/m7-059"]],
     ["cdv", M, "Changement de variable", `${I("φ(c)", "φ(d)")} f(x) dx`, "=", `${I("c", "d")} f(φ(t)) φ′(t) dt`, "f : I → 𝕂 continue, φ de classe C<sup>1</sup> sur [c, d] à valeurs dans I.", ["Ch. 7 · Dérivation et intégration", "#/mi/m7-061"]],
     ["valabs", M, "Intégrale et valeur absolue", `| ${I("a", "b")} f |`, "≤", `${I("a", "b")} |f|`, "f : [a, b] → 𝕂 continue par morceaux.", ["Ch. 7 · Dérivation et intégration", "#/mi/m7-052"]],
+    ["detvp", M, "Déterminant et trace avec les valeurs propres", "det(f) = λ<sub>1</sub> ⋯ λ<sub>n</sub>", "et", "tr(f) = λ<sub>1</sub> + ⋯ + λ<sub>n</sub>", "χ<sub>f</sub> scindé sur 𝕂, de racines λ<sub>1</sub>, …, λ<sub>n</sub> (comptées avec leur multiplicité).", ["Ch. 9 · Réductions des endomorphismes", "#/mi/m9-053"]],
+    ["diagdim", M, "Diagonalisabilité et sous-espaces propres", "f diagonalisable", "⟺", `${S("λ∈Sp(f)", "")} dim E<sub>λ</sub>(f) = n`, "E de dimension finie n, f ∈ ℒ(E).", ["Ch. 9 · Réductions des endomorphismes", "#/mi/m9-068"]],
+    ["diagchi", M, "Diagonalisabilité et polynôme caractéristique", "f diagonalisable", "⟺", "χ<sub>f</sub> scindé et dim E<sub>λ</sub>(f) = m(λ) pour tout λ ∈ Sp(f)", "E de dimension finie, f ∈ ℒ(E) ; m(λ) : multiplicité de λ comme racine de χ<sub>f</sub>.", ["Ch. 9 · Réductions des endomorphismes", "#/mi/m9-071"]],
+    ["cayley", M, "Théorème de Cayley-Hamilton", "χ<sub>f</sub>(f)", "=", "0", "E de dimension finie, f ∈ ℒ(E) : le polynôme caractéristique annule f.", ["Ch. 9 · Réductions des endomorphismes", "#/mi/m9-093"]],
+    ["trigo", M, "Trigonalisabilité", "f trigonalisable", "⟺", "χ<sub>f</sub> scindé sur 𝕂", "E de dimension finie, f ∈ ℒ(E).", ["Ch. 9 · Réductions des endomorphismes", "#/mi/m9-110"]],
+    ["riemanninf", M, "Intégrales de Riemann en +∞", `${I("1", "+∞")} ${fr("dt", "t<sup>α</sup>")} converge`, "⟺", "α > 1", "α > 0.", ["Ch. 10 · Intégrales généralisées", "#/mi/m10-053"]],
+    ["riemann0", M, "Intégrales de Riemann en 0", `${I("0", "1")} ${fr("dt", "t<sup>α</sup>")} converge`, "⟺", "α < 1", "α > 0.", ["Ch. 10 · Intégrales généralisées", "#/mi/m10-053"]],
+    ["comparint", M, "Théorème de comparaison (intégrales)", `0 ≤ f ≤ g et ${I("a", "b")} g converge`, "⟹", `${I("a", "b")} f converge et ${I("a", "b")} f ≤ ${I("a", "b")} g`, "f et g continues par morceaux et positives sur I ; si ∫ f diverge, alors ∫ g diverge.", ["Ch. 10 · Intégrales généralisées", "#/mi/m10-051"]],
+    ["serieint", M, "Comparaison série-intégrale", `${I("N", "+∞")} f(t) dt`, "et", `${S("n≥N", "")} f(n) sont de même nature`, "f : [N, +∞[ → ℝ continue par morceaux, positive et décroissante.", ["Ch. 10 · Intégrales généralisées", "#/mi/m10-073"]],
     ["cvn", M, "Convergence normale", "∑ f<sub>n</sub> CV normalement sur I", "⟹", "∑ f<sub>n</sub> CV uniformément sur I", "Convergence normale : chaque f<sub>n</sub> est bornée sur I et la série ∑ ‖f<sub>n</sub>‖<sub>∞</sub> converge.", ["Ch. 8 · Suites et séries de fonctions", "#/mi/m8-021"]],
     // ---------- physique ----------
     ["mg", PH, "Maxwell-Gauss", `${op("div")} ${v("E")}`, "=", fr("ρ", "ε<sub>0</sub>"), "ρ : densité volumique de charge.", ["Fiche 4 · Équations de Maxwell", "#/fiche/4"]],
@@ -64,6 +73,19 @@
     ["bernoulli", PH, "Relation de Bernoulli", `${fr("P", "ρ")} + ${fr("v<sup>2</sup>", "2")} + g z`, "=", "constante", "Le long d'une ligne de courant : écoulement parfait, stationnaire, incompressible et homogène.", ["Fiche 27 · Bilans en mécanique des fluides", "#/fiche/27"]],
     ["incomp", PH, "Écoulement incompressible", `${op("div")} ${v("v")}`, "=", "0", "Conservation de la masse pour un écoulement incompressible.", ["Fiche 25 · Cinématique des fluides", "#/fiche/25"]],
     ["ppi", PH, "1er principe industriel", "Δh", "=", "q + w<sub>i</sub>", "Par unité de masse, en régime permanent, variations d'énergie mécanique négligées ; w<sub>i</sub> : travail indiqué, q : transfert thermique.", ["Fiche 14 · Thermodynamique industrielle", "#/fiche/14"]],
+    // ---------- sciences de l'ingénieur ----------
+    ["black", SI, "Formule de Black (FTBF)", "FTBF", "=", fr("CD", "1 + CD × CR"), "CD : chaîne directe, CR : chaîne de retour ; FTBO = CD × CR.", ["SI · Ch. 2 · Stabilité", "#/sn/s2-026"]],
+    ["mphi", SI, "Marge de phase", "M<sub>φ</sub>", "=", "180° + arg FTBO(jω<sub>0 dB</sub>)", "ω<sub>0 dB</sub> : pulsation où le gain de la FTBO vaut 0 dB.", ["SI · Ch. 2 · Stabilité", "#/sn/s2-035"]],
+    ["mgain", SI, "Marge de gain", "M<sub>G</sub>", "=", "− 20 log |FTBO(jω<sub>180</sub>)|", "ω<sub>180</sub> : pulsation où arg FTBO = −180°.", ["SI · Ch. 2 · Stabilité", "#/sn/s2-034"]],
+    ["epsi", SI, "Erreur indicielle d'une FTBO de classe 0", "ε<sub>i</sub>", "=", fr("E<sub>0</sub>", "1 + K"), "Entrée échelon E<sub>0</sub>, retour unitaire, FTBO de gain K et de classe 0 (nulle dès la classe 1).", ["SI · Ch. 3 · Précision, rapidité", "#/sn/s3-004"]],
+    ["t5", SI, "Temps de réponse d'un premier ordre", "t<sub>5 %</sub>", "=", "τ ln 20 ≈ 3τ", fr("K", "1 + τp") + " soumis à un échelon : pas de dépassement.", ["SI · Ch. 3 · Précision, rapidité", "#/sn/s3-027"]],
+    ["bp1", SI, "Bande passante d'un premier ordre", "BP<sub>−3 dB</sub>", "=", `[0 ; ${fr("1", "τ")}]`, "Pour " + fr("K", "1 + τp") + ", en rad/s.", ["SI · Ch. 3 · Précision, rapidité", "#/sn/s3-011"]],
+    ["avance", SI, "Correcteur à avance de phase", "a", "=", fr("1 + sin Δφ", "1 − sin Δφ"), `C(p) = K<sub>p</sub> ${fr("1 + aT<sub>a</sub>p", "1 + T<sub>a</sub>p")}, a > 1 ; la phase est maximale (Δφ) en ω<sub>max</sub> = ${fr("1", "T<sub>a</sub>√a")}.`, ["SI · Ch. 4 · Correction", "#/sn/s4-010"]],
+    ["varignon", SI, "Relation de Varignon (changement de point)", v("V<sub>B∈1/0</sub>"), "=", `${v("V<sub>A∈1/0</sub>")} + ${v("Ω<sub>1/0</sub>")} ∧ ${v("AB")}`, "A et B deux points du même solide 1.", ["SI · Ch. 5 · Cinématique", "#/sn/s5-001"]],
+    ["compov", SI, "Composition des vitesses", v("V<sub>P∈2/0</sub>"), "=", `${v("V<sub>P∈2/1</sub>")} + ${v("V<sub>P∈1/0</sub>")}`, "Vitesse absolue = vitesse relative + vitesse d'entraînement.", ["SI · Ch. 5 · Cinématique", "#/sn/s5-042"]],
+    ["coulomb", SI, "Loi de Coulomb (glissement)", `|${fr("T", "N")}|`, "=", "f", "Glissement au contact ; en adhérence : |T/N| ≤ f.", ["SI · Ch. 6 · Statique", "#/sn/s6-009"]],
+    ["huygens", SI, "Théorème de Huygens", "I<sub>(A, δ)</sub>", "=", "I<sub>(G, δ)</sub> + m d<sup>2</sup>", "d : distance entre les deux axes parallèles, G : centre d'inertie.", ["SI · Ch. 7 · Cinétique", "#/sn/s7-016"]],
+    ["sigma", SI, "Moment cinétique d'un solide", v("σ<sub>A,S/R</sub>"), "=", `I<sub>A</sub>(S) ${v("Ω<sub>S/R</sub>")} + m ${v("AG")} ∧ ${v("V<sub>A∈S/R</sub>")}`, "Si A = G ou A fixe dans R : σ = I<sub>A</sub>(S) Ω.", ["SI · Ch. 7 · Cinétique", "#/sn/s7-031"]],
     // ---------- chimie ----------
     ["grt", CH, "Enthalpie libre standard de réaction", "Δ<sub>r</sub>G°", "=", "Δ<sub>r</sub>H° − T Δ<sub>r</sub>S°", "Dans l'approximation d'Ellingham, Δ<sub>r</sub>H° et Δ<sub>r</sub>S° ne dépendent pas de T.", ["Fiche 28 · Transformations chimiques", "#/fiche/28"]],
     ["kgrt", CH, "Constante d'équilibre", "Δ<sub>r</sub>G°", "=", "− R T ln K°", "R = 8,314 J·K<sup>−1</sup>·mol<sup>−1</sup>.", ["Fiche 28 · Transformations chimiques", "#/fiche/28"]],
