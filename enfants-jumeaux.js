@@ -276,6 +276,10 @@ Boogio|m|3|no|afro|m||danse le boogie.|@pj/ff8f3c/fff mo=etoile pose0=applaudit 
     if (opt.noWink) [Ak, Bk].forEach(k => { k.exp = k.exp.map(([m, b]) => [m === "wink" ? "happy" : m, b]); });
   }
   if (miss.length) A.NX_DUO_MISS = (A.NX_DUO_MISS || []).concat(miss);
+  if (opt.suffix) LIST.forEach(d => d.id += opt.suffix);
+  if (opt.rename) LIST.forEach(opt.rename);
+  { const n = {}, k = {}; LIST.forEach(d => n[d.id] = (n[d.id] || 0) + 1); // même duo plusieurs fois (ex. Victor et Angèle) : identifiants distincts, le dernier garde l'identifiant d'origine (progression conservée)
+    LIST.forEach(d => { if (n[d.id] > 1) { k[d.id] = (k[d.id] || 0) + 1; if (k[d.id] < n[d.id]) d.id += "-" + k[d.id]; } }); }
   A.addKids(LIST); A.NX_DUOS = (A.NX_DUOS || 0) + LIST.length; return LIST; }
   addDuos(T); X.addDuos = addDuos;
 })();

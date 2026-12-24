@@ -519,7 +519,18 @@ const petCare = id => (PET.care[id] ||= { happiness: 0, fedDays: 0, lastFedDay: 
 const MAX_BABIES = 3, FEED_FOR_BABY = 5;
 syncDaily(); save(K_PET, PET);
 // 1er enfant : une « L » ; 2e : « H » ; 5e : « W » ; puis au hasard, avec au moins deux enfants entre deux « L »
+// « Victor et Angèle » : un à la prochaine bonne réponse (PET.vaForce), puis jamais plus de 6 autres enfants entre deux ; quand il n'y en a plus, un Victor à la place
+const isVA = a => !!(a && a.duo && a.theme === "victor" && /Angèle/.test(a.name || ""));
+if (!PET.vaOn) { PET.vaOn = 1; PET.vaForce = true; PET.vaSlots = []; save(K_PET, PET); } PET.vaSlots ||= [];
+function vaPick(pool, force) {
+  let last = -1; PET.kids.forEach((id, i) => { if (isVA(ANIMAL_BY_ID[id]) || PET.vaSlots.includes(id)) last = i; });
+  const since = last < 0 ? 0 : PET.kids.length - 1 - last; // enfants arrivés depuis le dernier « Victor et Angèle »
+  if (!force && (last < 0 || (since < 6 && Math.random() >= 1 / (7 - since)))) return null;
+  const VA = pool.filter(isVA), V = pool.filter(a => a.theme === "victor" && !a.duo), V2 = pool.filter(a => a.theme === "victor");
+  const a = VA.length ? pickOne(VA) : V.length ? pickOne(V) : V2.length ? pickOne(V2) : null; if (a && !isVA(a)) PET.vaSlots.push(a.id); return a;
+}
 function nextKid(pool) {
+  { const a = vaPick(pool, PET.vaForce); PET.vaForce = false; if (a) return a; }
   { const T = pool.find(a => a.totor), n0 = PET.kids.length; if (T && (!n0 || !PET.kids.slice(Math.floor(n0 / 5) * 5).some(id => (ANIMAL_BY_ID[id] || {}).theme === "victor"))) return T; } // Totor le Taureau : toujours le tout premier enfant
   const has = g => PET.kids.some(id => ANIMAL_BY_ID[id].tag === g), L = pool.filter(a => a.tag === "L"), W = pool.filter(a => a.tag === "W"), H = pool.filter(a => a.tag === "H"), near = PET.kids.slice(-2).some(id => ANIMAL_BY_ID[id].tag === "L"), rest0 = pool.filter(a => a.tag !== "W" && a.tag !== "J" || has("W")), rest1 = near ? rest0.filter(a => a.tag !== "L") : rest0, rest2 = rest1.length ? rest1 : rest0, rest3 = PET.kids.length < 10 ? rest2.filter(a => !/^rigolo-courage-/.test(a.id)) : rest2, rest = rest3.length ? rest3 : rest2;
   if (!has("L") && L.length) return pickOne(L); if (PET.kids.length && !has("H") && H.length) return H[0]; if (PET.kids.length >= 4 && !has("W") && W.length) return W[0];
@@ -552,7 +563,7 @@ function goodAnswer() { // une bonne réponse : série, croquette, cadeau, anima
     const rigo = pool.filter(a => a.species === "Rigolos"); // un animal gagné sur quatre environ est un rigolo
     if (pool.length) { const a = pickOne(rigo.length && Math.random() < .25 ? rigo : pool); PET.got.push(a.id); PET.dayCount++; petCare(a.id); if (FLY(a)) PET.flyer ||= a.id; else PET.companion ||= a.id; PET.when[a.id] = Date.now(); out.pet = a.id; }
   }
-  if (++PET.goodSinceKid >= PET.kidT) {
+  if (++PET.goodSinceKid >= PET.kidT || PET.vaForce) {
     const pool = KIDS.filter(a => !PET.kids.includes(a.id)); PET.goodSinceKid = 0; PET.kidT = kidTarget();
     const a = pool.length ? nextKid(pool) : null; if (a) { PET.kids.push(a.id); petCare(a.id); PET.kid ||= a.id; PET.when[a.id] = Date.now(); out.kid = a.id; }
   }
@@ -1589,8 +1600,18 @@ document.addEventListener("click", e => {
   const bk = e.target.closest(".blk"); if (bk && !e.target.closest("button,a")) { const z = document.createElement("div"); z.id = "zoom"; z.className = "zblk"; z.innerHTML = `<div class="zin">${bk.outerHTML}</div><p class="zsrc">📑 Image de ton cours, agrandie · fais-la glisser · touche pour fermer</p>`; z.onclick = () => z.remove(); document.body.appendChild(z); return; }
   if (e.target.matches("img.pic[src]:not(.nozoom), img.cimg[src], img.aimg[src], img.pgimg[src]") && !e.target.closest("button")) { const z = document.createElement("div"); z.id = "zoom"; z.innerHTML = `<img src="${e.target.src}" alt=""><p class="zsrc">📑 Image de ton cours · touche pour fermer</p>`; z.onclick = () => z.remove(); document.body.appendChild(z); return; }
   const el = e.target.closest("[data-act]"); if (!el || !ACT[el.dataset.act] || el.disabled) return;
-  e.preventDefault(); ACT[el.dataset.act](el);
+  e.preventDefault(); const pin = KEEP_ACTS.has(el.dataset.act) ? pinOf(el) : null; ACT[el.dataset.act](el); if (pin) keepPin(pin);
 });
+// Nourrir, jouer, dormir, favori… : la page est redessinée ; on garde le bouton touché exactement au même endroit de l'écran (la page ne remonte plus)
+const KEEP_ACTS = new Set(["feedPet", "feedOne", "playPet", "sleepPet", "fav", "setComp"]);
+function pinOf(el) { const card = el.closest(".mcard,.pkc,.kidcard,.compone,.card") || el, id = el.dataset.id || card.querySelector("[data-id]")?.dataset.id || "";
+  return { act: el.dataset.act, id, top: card.getBoundingClientRect().top, sel: card.classList[0] || "", h: location.hash }; }
+function keepPin(p) {
+  const find = () => { if (location.hash !== p.h) return null; const q = p.id ? `[data-act="${p.act}"][data-id="${CSS.escape(p.id)}"],[data-id="${CSS.escape(p.id)}"]` : `[data-act="${p.act}"]`;
+    const b = document.querySelector(q.split(",")[0]) || document.querySelector(q); if (!b) return null; return (p.sel && b.closest("." + p.sel)) || b.closest(".mcard,.pkc,.kidcard,.compone,.card") || b; };
+  let last = null; const fix = () => { if (last !== null && Math.abs(window.scrollY - last) > 2) return; const c = find(); if (!c) return; const d = c.getBoundingClientRect().top - p.top; if (Math.abs(d) > 1) window.scrollBy(0, d); last = window.scrollY; };
+  fix(); requestAnimationFrame(fix); setTimeout(fix, 250); setTimeout(fix, 800);
+}
 document.addEventListener("input", e => {
   if (e.target.dataset.set === "len") { SET.len = Number(e.target.value); save(K_SET, SET); const o = document.getElementById("lenOut"); if (o) o.textContent = SET.len >= 100 ? "Tous" : SET.len; }
   else if (e.target.id === "okn") { OKN = Number(e.target.value); const n = okList(e.target.dataset.tab).filter(okIn).length; document.getElementById("okTxt").textContent = okTxt(OKN); document.getElementById("okN").textContent = plural(n, "question"); const b = document.querySelector("[data-act=okGo]"); if (b) b.disabled = !n; }

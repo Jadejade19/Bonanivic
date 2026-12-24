@@ -20,6 +20,7 @@
     tel: R(-7, -14, 14, 26, 3, "#2f2b3a", "#15131b", 1.4) + R(-5.5, -11, 11, 18, 1.5, "#6fc0f0") + C(0, 9.5, 1.2, "#8a94a8", "", 0),
     telJ: R(-7, -14, 14, 26, 3, "#2f2b3a", "#15131b", 1.4) + R(-5.5, -11, 11, 18, 1.5, "#2f3566") + P(starD(0, -2, 4.5), "#ffd84d") + C(0, 9.5, 1.2, "#8a94a8", "", 0),
     arceau: N("M0,0 V-74", "#8a94a8", 3.4) + R(-4, -84, 30, 20, 1.5, "#fff", "#5a566b", 1.4) + R(6, -78, 10, 8, 0, "none", "#e5485a", 1.2) + E(14, -64, 10, 2.6, "none", "#ff7a2c", 2.2) + N("M5,-64 L8,-52 M14,-64 V-50 M23,-64 L20,-52 M7,-57 H21", "#fff", 1),
+    miroir: R(-30, -150, 60, 150, 6, "#3a3346", "#211c2a", 2.4) + R(-25, -145, 50, 140, 4, "#dfeaf5") + P("M-20,-120 L-4,-140 M-20,-96 L12,-136 M14,-40 L22,-50", "none") + N("M-18,-118 L-6,-132 M-18,-100 L8,-130", "#fff", 3) + E(0, 2, 34, 4, "#3a1f4a", "", 0, 'opacity=".15"'),
     tabM: tableau("x² = 49"), tabPi: tableau("π ≈ 3,14"), tabP: tableau("E = mc²"), tabF: tableau("F = m·a"), tabC: tableau("H₂O"), tabC2: tableau("2H₂ + O₂"), tabMath: tableau("∫ f(x) dx"),
     formule: R(-12, -16, 24, 30, 2, "#fffaf0", "#8fa0b8", 1.4) + TXT(0, -4, "NaCl", 6.5, "#24508f") + TXT(0, 6, "CO₂", 6.5, "#e5485a"),
     gemV: P(starD(0, -12, 11), "#c06bff", "#6a2fa8", 1.6) + P(starD(0, -12, 5), "#ffd84d"),
@@ -43,7 +44,10 @@
   // peau blanche bronzée, cheveux marrons, yeux marrons
   const SK = "d9a074", HC = "3f2617", EY = "m";
   const JEAN = "c3=5f7fa8"; // jean baggy
-  const MIA = "cat/d9934c/8a4a1c/fff3e0/p=tabby";
+  // Mia, la chatte de Victor : grosse, tigrée (rayures noires et grises), avec la tête rousse
+  const MIA = "miaV/8e8e8e/232323/eeeae4/p=tabby";
+  A.kinds.miaV = (z, small, o) => { const g0 = A.kinds.cat({ ...z, kind: "cat" }, small, o), g1 = A.kinds.cat({ ...z, kind: "cat", hex: "#ef9447", dark: "#a8551a", belly: "#fff3e0", o: { p: "tabby" } }, small, o);
+    return `<g transform="translate(100 190) scale(1.3 1.05) translate(-100 -190)">${g0}<g clip-path="url(#rgMia)">${g1}</g></g>`; };
   // grand, il a sa coiffure « mop » (sans mèches rebelles, sauf pour quelques-uns) ; sous un couvre-chef, seule la frange dépasse
   const MECHES = new Set(["Victor le Sage", "Victor Streetwear", "Victor Skateur", "Victor Rétro", "Victor le Rieur", "Victor qui court la nuit", "Victor Écouteurs", "Victor Gamer"]);
   if (X.SAFE) Object.assign(X.SAFE, { mop: "mopf", mop2: "mopf", mops: "mopf" });
@@ -190,7 +194,10 @@
   const JADE = (n, ages) => [`Jade${Z(n)}`, "f", "fde9dc", "54341f", "raie", "4f97d9", "", "est la grande sœur de Victor (elle a 4 ans de plus que lui).", ...ages].join("|");
   const EMILIE = (n, ages) => [`Émilie${Z(n)}`, "f", "f3d2b8", "no", "carre", "m", "", "est la cousine de Victor.", ...ages.map((s, i) => i === 5 ? s + " hs=raie" : s)].join("|"); // adulte : cheveux noirs lisses mi-longs, raie au milieu
   const CAROLE = (n, ages) => [`Carole${Z(n)}`, "f", "f9d6bd", "no", "boucle", "b", "", "adore Victor et le lui montre.", ...ages].join("|");
-  const ANGELE = (n, ages) => [`Angèle${Z(n)}`, "f", "fde3d2", "7a4a2a", "ondule", "m", "", "est jolie comme un ange.", ...ages].join("|");
+  const ANGELE = (n, ages) => [`Angèle${Z(n)}`, "f", "fde3d2", "8d6440", "raie", "m", "", "est jolie comme un ange.", ...ages].join("|");
+  // Victor avec Angèle (d'après photos) : cheveux bruns foncés, coupe « mop » lisse avec frange, qui pousse avec l'âge
+  const VAG = ages => ages.map((s, i) => i >= 3 ? s + " hs=mopv" : s);
+  const VDA = (n, ages) => [`Victor${Z(n)}`, "m", SK, HC, "mopv", EY, "", "est un garçon sportif et gentil.", ...VAG(ages)].join("|");
   const VD = (n, ages, hs = "court") => [`Victor${Z(n)}`, "m", SK, HC, hs, EY, "", "est un garçon sportif et gentil.", ...GROW(ages)].join("|");
   const ANGE = "aureole ailes";
   const D = `
@@ -219,16 +226,16 @@ ${CAROLE(7, ["@pj/e5485a/fff pose0=applaudit", "@pj/e5485a/fff", "@robe/e5485a/f
 ${VD(8, [...bb("5fa8f0", "etoile", "joues"), "@tee/fff/5fa8f0 pose=croise", "@tee/fff/5fa8f0 pose=tient o:cadeau:V", jean("fff", "pose=croise"), jean("2f2b3a", "coat=veste/2f2b3a pose=croise")], "meche")}
 ${CAROLE(8, ["@pj/ff9fb8/fff mo=coeur pose0=joues", "@pj/ff9fb8/fff", "@robe/ff9fb8/fff pose=tient o:cadeau:V", "@robe/ff9fb8/fff mo=coeur pose=tient o:cadeau:V", "@tee/fff/ff9fb8 pose=tient o:bouquet:V", "@robe/ff9fb8/2f2b3a pose=tient o:cadeau:V"])}
 = 1/1 cc | --m--- | etoiles ; etoiles ; coeurs etoiles ; etoiles ; etoiles ; etoiles | Angèle porte bien son prénom : elle a l'air d'un ange, avec ses cheveux marrons mi-longs. Victor la trouve très jolie (mais il ne le dit à personne).
-${VD(9, [...bb("fff", "etoile", "applaudit", "etoiles"), "@tee/fff/5fa8f0 pose=bras", "@tee/fff/5fa8f0 pose=coucou", jean("fff", "pose=coucou"), jean("fff", "coat=veste/2f3566 pose=hanche")])}
+${VDA(9, [...bb("fff", "etoile", "applaudit", "etoiles"), "@tee/fff/5fa8f0 pose=bras", "@tee/fff/5fa8f0 pose=coucou", jean("fff", "pose=coucou"), jean("fff", "coat=veste/2f3566 pose=hanche")])}
 ${ANGELE(9, [`@pj/fff/ffd84d mo=etoile pose0=joues ${ANGE}`, `@pj/fff/ffd84d mo=etoile ${ANGE}`, `@robe/fff/ffd84d mo=etoile ${ANGE}`, `@princesse/fff/ffd84d pose=ouvert ${ANGE}`, `@princesse/fffaf0/ffd84d pose=coucou ${ANGE}`, `@princesse/fff/ffd84d pose=hanche ${ANGE}`])}
 = 1/1 cc | --m--- | etoiles ; etoiles ; etoiles ; o:etoileB ; etoiles ; etoiles | Victor et Angèle regardent les étoiles filantes. Angèle dit que les anges les allument une par une.
-${VD(10, [...bb("2f3566", "etoile", "tete", "nuit"), "@tee/2f3566/fff pose=leve nuit", "@tee/fff/2f3566 pose=coucou o:telesc:S nuit", jean("2f3566", "pose=coucou nuit"), jean("2f2b3a", "coat=veste/2f3566 pose=croise nuit")], "meche")}
+${VDA(10, [...bb("2f3566", "etoile", "tete", "nuit"), "@tee/2f3566/fff pose=leve nuit", "@tee/fff/2f3566 pose=coucou o:telesc:S nuit", jean("2f3566", "pose=coucou nuit"), jean("2f2b3a", "coat=veste/2f3566 pose=croise nuit")])}
 ${ANGELE(10, [`@pj/2f3566/fff mo=etoile pose0=tete nuit ${ANGE}`, `@pj/2f3566/fff nuit ${ANGE}`, `@robe/fff/2f3566 mo=etoile nuit ${ANGE}`, `@princesse/fff/2f3566 pose=leve o:etoileB:M nuit ${ANGE}`, `@princesse/fff/ffd84d pose=leve nuit ${ANGE}`, `@princesse/fff/2f3566 pose=ouvert nuit ${ANGE}`])}
 = 1/1 cc | --m--- | coeurs ; coeurs ; o:fleurP ; o:bouquet ; coeurs ; coeurs | Victor offre une fleur à Angèle, en rougissant. Elle sourit comme un ange.
-${VD(11, [...bb("7fc98a", "fleur", "joues"), "@tee/fff/7fc98a pose=tient o:fleurP:V", "@tee/fff/7fc98a pose=tient o:fleurP:V", jean("fff", "pose=tient o:bouquet:V"), jean("fff", "coat=veste/2f2b3a pose=tient o:bouquet:V")], "vague")}
+${VDA(11, [...bb("7fc98a", "fleur", "joues"), "@tee/fff/7fc98a pose=tient o:fleurP:V", "@tee/fff/7fc98a pose=tient o:fleurP:V", jean("fff", "pose=tient o:bouquet:V"), jean("fff", "coat=veste/2f2b3a pose=tient o:bouquet:V")])}
 ${ANGELE(11, [`@pj/ff9fb8/fff mo=fleur pose0=joues ${ANGE}`, `@pj/ff9fb8/fff mo=fleur ${ANGE}`, `@robe/fff/ff9fb8 mo=fleur ${ANGE}`, `@robe/fff/ff9fb8 mo=fleur pose=ouvert ${ANGE}`, `@princesse/fff/ff9fb8 cr=fleur pose=coucou ${ANGE}`, `@princesse/fff/ff9fb8 cr=fleur pose=hanche ${ANGE}`])}
 = 1/1 cc | --m--- | etoiles ; rire ; coeurs ; o:basket ; etoiles ; coeurs | Angèle vient voir Victor au basket, en blanc comme toujours. Victor marque son plus beau panier ce jour-là.
-${VD(12, [...bb("ff7a2c", "raye", "applaudit"), "@short/ff7a2c/fff pose=tient o:basket:V", "@short/e5485a/fff pose=leve o:basket:M", "@short/e5485a/fff dessin=nxm pose=leve o:basket:M", "@short/2f3566/ffd84d dessin=nxm pose=victoire o:basket:M"], "meche")}
+${VDA(12, [...bb("ff7a2c", "raye", "applaudit"), "@short/ff7a2c/fff pose=tient o:basket:V", "@short/e5485a/fff pose=leve o:basket:M", "@short/e5485a/fff dessin=nxm pose=leve o:basket:M", "@short/2f3566/ffd84d dessin=nxm pose=victoire o:basket:M"])}
 ${ANGELE(12, [`@pj/fff/ffd84d pose0=applaudit ${ANGE}`, `@pj/fff/ffd84d ${ANGE}`, `@robe/fff/ffd84d pose=leve ${ANGE}`, `@robe/fff/ffd84d pose=leve ${ANGE}`, `@princesse/fff/ffd84d pose=victoire ${ANGE}`, `@princesse/fff/ffd84d pose=ouvert ${ANGE}`])}
 = 1/1 cc | --m--- | rire ; rire ; rire ; o:basket ; rire ; rire | Victor et sa cousine Émilie, mince avec un carré noir, se retrouvent à chaque réunion de famille. Ils font les quatre cents coups ensemble.
 ${VD(13, [...bb("5fa8f0", "etoile", "applaudit", "rire"), "@tee/fff/5fa8f0 pose=ouvert", sport("e5485a", "pose=tient o:basket:V"), jean("fff", "pose=coucou o:basket:L"), jean("2f2b3a", "coat=veste/5fa8f0 pose=hanche")])}
@@ -247,4 +254,120 @@ ${EMILIE(15, ["@pj/c06bff/fff mo=etoile pose0=cubes", "@pj/c06bff/fff", "@robe/c
   // dessin d'un Victor avec un cadre agrandi (marge en haut et sur les côtés, pour que rien ne soit coupé)
   A.victorSvg = (a, st, m = .16) => A.renderSvg(a, "x", { stg: st }).replace(/viewBox="([-\d.]+) ([-\d.]+) ([\d.]+) ([\d.]+)"/, (_, x, y, w, h) => { const dy = h * m, dx = w * m / 2; return `viewBox="${+x - dx} ${+y - dy} ${+w + 2 * dx} ${+h + dy}"`; });
   if (X.addDuos) { const L = X.addDuos(D, { noWink: true, theme: "victor" }) || []; A.NX_VICTOR_DUOS = L.length; }
+
+  // Mia dans les duos (effet « mia:mode ») : entière, dessinée devant les enfants, dès bébé
+  // modes : sol (à côté de Victor), solD (à côté d'Angèle), solM (entre eux), bras (dans les bras de Victor), brasD (dans les bras d'Angèle),
+  // epaule (sur l'épaule de Victor), epauleD (sur l'épaule d'Angèle), griffe (fait ses griffes), souris (joue avec une souris), pelote
+  const miaZ = { kind: "miaV", id: "nx-compagnon-mia", name: "Mia", hex: "#8e8e8e", dark: "#232323", belly: "#eeeae4", o: { p: "tabby" } };
+  // pose de Mia : assise (par défaut), allongée (« loaf »), endormie (allongée, yeux fermés) ; « debout » = dressée sur ses pattes arrière
+  const miaArt = pose => { const vr = A.h.VR ? A.h.VR() : null, sv = vr ? { ...vr } : null;
+    if (vr) { Object.keys(vr).forEach(k => delete vr[k]); if (pose === "loaf" || pose === "dort") vr.pose = "loaf"; if (pose === "dort") vr.eyes = "sleep"; }
+    let g = ""; try { g = A.kinds.miaV(miaZ, true, {}); } catch (e) { g = ""; }
+    if (vr) { Object.keys(vr).forEach(k => delete vr[k]); Object.assign(vr, sv); }
+    return g; };
+  const ombre = E(100, 190, 60, 7, "#3a1f4a", "", 0, 'opacity=".14"');
+  const miaSol = (x, k, pose = "", fl = false) => G(`translate(${x} 190) scale(${fl ? -k : k} ${k}) translate(-100 -190)`, ombre + miaArt(pose));
+  const miaDebout = (x, k, fl = false, rot = 0) => G(`translate(${x} 190) scale(${fl ? -k : k} ${k}) rotate(${rot}) scale(.8 1.1) translate(-100 -190)`, miaArt("")) + E(x, 190, 60 * k, 6 * k, "#3a1f4a", "", 0, 'opacity=".14"');
+  const zz = (x, y, k) => `<g class="float"><text x="${x}" y="${y}" font-size="${16 * k}" font-weight="900" fill="#8f9fe0" font-family="sans-serif">z</text><text x="${x + 9 * k}" y="${y - 11 * k}" font-size="${12 * k}" font-weight="900" fill="#b5c0f0" font-family="sans-serif">z</text></g>`;
+  // Mia portée : allongée en travers des bras, les deux mains de l'enfant posées sur elle
+  const main2 = (x, y, w, k, sk) => [-1, 1].map(sg => E(x + sg * w, y, 7 * k, 6 * k, "#" + sk, "#8a5a3a", 1.2 * k)).join("");
+  const miaPortee = (x, y, k, sk) => G(`translate(${x} ${y}) scale(${k}) translate(-100 -160)`, miaArt("loaf")) + main2(x, y + 2 * k, 44 * k, k * 2.6, sk);
+  const miaPose = (x, y, k, rot = 0, pose = "loaf") => G(`translate(${x} ${y}) rotate(${rot}) scale(${k}) translate(-100 -186)`, miaArt(pose));
+  const souris = (x, k) => G(`translate(${x} 188) scale(${k})`, N("M10,-4 C22,-6 26,4 34,0", "#9a8f8f", 2) + E(0, -6, 11, 7, "#b9b1b1", "#5e5555", 1.6) + E(-8, -12, 4.5, 4.5, "#e9a7b4", "#5e5555", 1.4) + E(-11, -5, 1.6, 1.6, "#2a2228") + E(-15, -3, 1.6, 1.4, "#e5485a"));
+  const pelote = (x, k) => G(`translate(${x} 182) scale(${k})`, E(0, 0, 9, 9, "#e5485a", "#9a2238", 1.6) + N("M-8,-3 Q0,-9 8,-2 M-7,3 Q0,-3 8,4 M-4,8 Q2,0 3,-8", "#9a2238", 1.2) + N("M8,4 C16,10 22,4 30,9", "#e5485a", 1.6));
+  const griffoir = (x, k) => G(`translate(${x} 190) scale(${k})`, R(-13, -6, 26, 6, 2, "#c7a27a", "#7a5a3a", 1.6) + R(-6, -62, 12, 58, 2, "#e8d3a8", "#7a5a3a", 1.6) + N("M-6,-52 L6,-48 M-6,-42 L6,-38 M-6,-32 L6,-28 M-6,-22 L6,-18 M-6,-12 L6,-8", "#a8865a", 1.3) + R(-15, -70, 30, 9, 3, "#c7a27a", "#7a5a3a", 1.6));
+  const KS = [.3, .3, .31, .3, .28, .26], XG = [100, 100, 26, 26, 27, 29], SKA = "fde3d2";
+  if (X.DFX) X.DFX.mia = (st, c, v = "sol") => { const k = KS[st], xl = XG[st], xr = 200 - XG[st], m = v || "sol", bb = st < 2, x0 = bb ? 100 : xl;
+    const r = c.r, hx1 = c.hx1, hy1 = c.hy1, hx2 = c.hx2, hy2 = c.hy2, kb = Math.max(.2, r * [.008, .008, .0075, .0078, .0105, .0105][st]), ke = Math.max(.17, r * .0078);
+    const fy = [1.6, 1.6, 1.7, 1.75, 2.2, 2.35][st];
+    if (m === "bras") return { f: miaPortee(hx1 + r * .1, hy1 + r * fy, kb, SK) };
+    if (m === "brasD") return { f: miaPortee(hx2 - r * .1, hy2 + r * fy, kb, SKA) };
+    if (m === "epaule") return { f: miaPose(hx1 - r * 1.02, hy1 + r * 1.2, ke * 1.05, -6) };
+    if (m === "epauleD") return { f: miaPose(hx2 + r * 1.02, hy2 + r * 1.2, ke * 1.05, 6) };
+    if (m === "tete") return { f: miaPose(hx1, hy1 - r * .78, ke * .95, 0, "dort") + zz(hx1 + r * .6, hy1 - r * 1.5, .9) };
+    if (m === "teteD") return { f: miaPose(hx2, hy2 - r * .78, ke * .95, 0, "dort") + zz(hx2 + r * .6, hy2 - r * 1.5, .9) };
+    if (m === "griffe") return { f: griffoir(xl - 4, k * 2.2) + miaDebout(xl + 12, k * .9, false, -16) + N(`M${xl - 9},126 l5,8 M${xl - 5},121 l5,8 M${xl - 1},116 l5,8`, "#7a5a3a", 1.6) };
+    if (m === "debout") return { f: miaDebout(bb ? 100 : xl + 16, k * .9, true, -16) };
+    if (m === "souris") return { f: miaSol(x0 - 6, k, "loaf") + souris(x0 + 26, k * 1.6) };
+    if (m === "pelote") return { f: miaSol(x0, k) + pelote(x0 + 28, k * 1.6) };
+    if (m === "dort") return { f: miaSol(x0, k, "dort") + zz(x0 + 14, 160, .8) };
+    if (m === "allonge") return { f: miaSol(x0, k, "loaf", true) };
+    if (m === "solD") return { f: miaSol(xr, k) };
+    return { f: miaSol(x0, k) };
+  };
+  // ======================== VICTOR ET ANGÈLE (suite) ET VICTOR, ANGÈLE ET MIA ========================
+  // Angèle d'après photos : longs cheveux châtains lisses (souvent en queue de cheval), peau claire, yeux marron ; Victor plus grand qu'elle
+  const MO = ages => ages.map((x, i) => i >= 2 && !/ mo=/.test(x) ? x + " mo=-" : x); // le motif du pyjama de bébé ne suit pas sur les tenues suivantes
+  const ANG = (n, ages) => [`Angèle${Z(n)}`, "f", "fde3d2", "8d6440", "raie", "m", "", "a de longs cheveux châtains et un sourire qui fait fondre Victor.", ...MO(ages)].join("|");
+  const VA2 = (n, ages, pet = "") => [`Victor${Z(n)}`, "m", SK, HC, "mopv", EY, pet, pet ? "vit avec Mia, sa grosse chatte tigrée à la tête rousse." : "est un garçon sportif et gentil.", ...VAG(MO(ages))].join("|");
+  // bébé (étape 1) puis 9 mois à quatre pattes (étape 2) : autre motif et un jouet à côté, pour bien distinguer les deux étapes
+  const TOYS = ["hochet", "nounours", "canard", "cubes", "ballonG", "doudou", "tambour", "balle", "livre", "nounoursP"]; let toyN = 0; const MO1 = ["coeur", "etoile", "pois", "raye", "fleur", "nuage", "vague"];
+  const gb = (c, mo, p0, o0 = "", o1 = "") => [`@pj/${c}/fff mo=${mo} pose0=${p0} ${o0}`, `@pj/${c}/fff mo=${MO1[(toyN + 3) % MO1.length]} ${o1 || `o:${TOYS[toyN++ % TOYS.length]}:S`}`];
+  const D2 = `
+= 1/.9 cc | ------ | rire ; rire ; o:miroir rire ; o:miroir rire ; o:miroir rire ; o:miroir bulleD:Cling_! | Le soir, Victor et Angèle se brossent les dents ensemble devant le miroir. Angèle fait un clin d'œil, Victor rit la brosse à dents dans la bouche, et ils finissent par se prendre en photo.
+${VA2(30, [...gb("5fa8f0", "nuage", "joues"), "@pj/5fa8f0/fff mo=nuage pose=tient o:brosse:M", "@tee/fff/5fa8f0 pose=tient o:brosse:M", "@tee/fff/2f2b3a pose=tient o:brosse:M o:tel:L", "@tee/fff/2f2b3a c3=2f2b3a pose=leve o:tel:M o:brosse:L"])}
+${ANG(30, [...gb("ff9fb8", "coeur", "joues"), "@pj/ff9fb8/fff mo=coeur pose=tient o:brosse:M hs=couettes", "@pj/c9dcf5/fff pose=tient o:brosse:M hs=queue", "@patte/2f2b3a/2f2b3a c3=c9dcf5 pose=tient o:brosse:M hs=queue", "@patte/2f2b3a/2f2b3a c3=c9dcf5 bagues=1 pose=tient o:brosse:M hs=queue"])}
+= 1/.9 cc | ---u-- | coeurs ; coeurs ; o:miroir coeurs ; o:miroir coeurs ; o:miroir coeurs ; o:miroir coeurs | Avant de sortir, Victor et Angèle font un selfie dans le grand miroir : lui en pull noir, elle en haut rose et jean blanc, avec ses bracelets dorés. Victor regarde l'écran, Angèle fait la moue.
+${VA2(31, [...gb("2f2b3a", "etoile", "applaudit"), "@tee/2f2b3a/fff pose=leve o:tel:M", "@hoodie/2f2b3a/fff pose=leve o:tel:M", jean("2f2b3a", "pose=leve o:tel:M"), jean("2f2b3a", "coat=veste/2f2b3a pose=leve o:tel:M")])}
+${ANG(31, [...gb("ffb6c8", "fleur", "joues"), "@robe/ffb6c8/fff mo=fleur pose=hanche", "@robe/ffb6c8/fff pose=hanche", "@patte/ffb6c8/ffb6c8 c3=fff bagues=1 pose=hanche", "@patte/ffb6c8/ffb6c8 c3=fff bagues=1 pose=hanche"])}
+= 1/.9 cc | --m--- | coeurs ; rire ; o:panier coeurs ; o:panier rire ; o:panier coeurs ; o:panier coeurs | Pique-nique au soleil : Angèle a apporté des fraises, Victor des croissants. Il fait semblant de ne pas voir qu'elle lui pique les siens.
+${VA2(32, [...gb("7fc98a", "soleil", "pieds"), "@short/7fc98a/fff pose=tient o:croissant:M", "@short/7fc98a/fff pose=tient o:croissant:M", jean("fff", "pose=tient o:croissant:M"), jean("fff", "coat=gilet/7fc98a pose=coucou o:croissant:M")])}
+${ANG(32, [...gb("fff", "fleur", "leve"), "@robe/fff/e5485a mo=fleur pose=tient o:fleurP:M", "@robe/fff/e5485a mo=fleur pose=tient o:fleurP:M", "@robe/fff/ff9fb8 mo=fleur pose=coucou o:fleurP:M", "@robe/fff/ff9fb8 mo=fleur bagues=1 pose=tient o:bouquet:V"])}
+= 1/.9 cc | ------ | neige ; neige rire ; o:bonhomme neige ; o:bonhomme neige rire ; o:bonhomme neige ; o:bonhomme neige coeurs | Premier jour de neige : Victor et Angèle construisent un bonhomme de neige, puis Victor perd la bataille de boules de neige (exprès, dit-il).
+${VA2(33, [...gb("e5485a", "nxflo", "pieds"), "@hoodie/e5485a/fff pose=leve o:boule:M", "@hoodie/e5485a/fff cr=nxbonnet pose=leve o:boule:M", jean("2f2b3a", "coat=echarpeT/e5485a pose=leve o:boule:M"), jean("2f2b3a", "coat=echarpeT/e5485a pose=ouvert")])}
+${ANG(33, [...gb("fff", "nxflo", "tete"), "@pj/fff/c9dcf5 pose=bras o:luge:S", "@tee/fff/c9dcf5 coat=echarpeT/ff9fb8 pose=leve o:boule:M", "@patte/fff/fff c3=c9dcf5 coat=echarpeT/ff9fb8 pose=leve o:boule:M", "@patte/fff/fff c3=fff coat=echarpeT/ff9fb8 pose=coucou"])}
+= 1/.9 cc | --m--- | etoiles ; etoiles ; o:popcorn etoiles ; o:popcorn rire ; o:popcorn coeurs ; o:popcorn coeurs | Soirée cinéma : un grand pot de popcorn pour deux. Angèle se cache derrière l'épaule de Victor pendant les scènes qui font peur.
+${VA2(34, [...gb("2f3566", "etoile", "tete", "nuit"), "@pj/2f3566/fff mo=etoile nuit", "@hoodie/2f3566/fff pose=tient o:popcorn:V nuit", jean("2f2b3a", "pose=tient o:popcorn:V nuit"), jean("2f2b3a", "coat=veste/2f3566 pose=ouvert nuit")])}
+${ANG(34, [...gb("c06bff", "etoile", "joues", "nuit"), "@pj/c06bff/fff mo=etoile nuit", "@pj/c06bff/fff pose=joues nuit", "@hoodie/ff9fb8/fff pose=joues nuit", "@patte/2f2b3a/2f2b3a c3=fff bagues=1 pose=coucou nuit"])}
+= 1/.9 cc | ------ | notes ; rire ; o:tabMath rire ; o:tabMath etoiles ; o:tabMath etoiles ; o:tabMath coeurs | Révisions à deux : Victor explique les intégrales à Angèle avec une patience infinie. Elle comprend, et c'est elle qui a la meilleure note.
+${VA2(35, [...gb("5fa8f0", "nxnum", "cubes"), "@tee/fff/5fa8f0 pose=tient o:calculette:M", "@tee/fff/5fa8f0 pose=leve o:calculette:M", jean("fff", "coat=gilet/24508f pose=menton o:livreM:S"), jean("fff", "coat=gilet/24508f pose=leve o:calculette:M")])}
+${ANG(35, [...gb("ff9fb8", "coeur", "livre"), "@robe/ff9fb8/fff pose=tient o:livre:V", "@robe/ff9fb8/fff pose=tient o:carnet:V", "@tee/fff/ff9fb8 pose=tient o:carnet:V", "@patte/ffb6c8/ffb6c8 c3=fff bagues=1 pose=victoire etoiles"])}
+= 1/.9 cc | --m--- | rire ; rire ; o:voilier etoiles ; o:voilier coeurs ; o:voilier coeurs ; o:voilier coeurs | Vacances à la mer : une glace à la fraise pour Angèle, au chocolat pour Victor. Ils échangent au bout de deux bouchées.
+${VA2(36, [...gb("5fd0c9", "vague", "pieds", "o:seau:S"), "@short/5fd0c9/fff mo=vague pose=tient o:glace:M", "@short/24508f/fff mo=vague pose=tient o:glace:M", "@short/fff/5fd0c9 pose=tient o:glace:M", "@short/2f2b3a/fff pose=coucou o:glace:M"])}
+${ANG(36, [...gb("ff9fb8", "vague", "pieds", "o:coquille:S"), "@robe/ff9fb8/fff mo=vague pose=tient o:glace:M", "@robe/ffb6c8/fff pose=tient o:glace:M", "@robe/fff/ffb6c8 pose=tient o:glace:M", "@robe/ffb6c8/fff bagues=1 pose=hanche o:glace:M"])}
+= 1/.9 cc | ------ | rire ; rire ; o:gateau rire ; o:gateau coeurs ; o:gateau rire ; o:gateau coeurs | Atelier pâtisserie : Angèle suit la recette à la lettre, Victor goûte la pâte toutes les deux minutes. Il y a de la farine jusque dans ses cheveux.
+${VA2(37, [...gb("ffd84d", "pois", "biberon"), "@tee/fff/ffd84d pose=tient o:cuillere:M", "@tee/fff/ffd84d coat=tablier/fff pose=leve o:cuillere:M", jean("fff", "coat=tablier/e5485a pose=tient o:bol:V"), jean("fff", "coat=tablier/e5485a cr=toque pose=hanche")])}
+${ANG(37, [...gb("fff", "pois", "leve"), "@robe/fff/ff9fb8 pose=tient o:fouet:M", "@robe/fff/ff9fb8 coat=tablier/ff9fb8 pose=tient o:fouet:M", "@tee/fff/ff9fb8 coat=tablier/ff9fb8 pose=tient o:bol:V hs=queue", "@patte/ffb6c8/ffb6c8 c3=fff coat=tablier/ff9fb8 bagues=1 pose=tient o:fouet:M hs=queue"])}
+= 1/.9 cc | --m--- | notes ; notes ; notes ; notes coeurs ; notes coeurs ; notes coeurs | Victor joue de la guitare et Angèle chante. Ils n'ont qu'une chanson à leur répertoire, mais ils la jouent très bien.
+${VA2(38, [...gb("8f7bea", "nxnot", "hochet"), "@tee/fff/8f7bea pose=tient o:tambourin:M", "@tee/fff/8f7bea pose=tient o:guitare:V", jean("fff", "pose=tient o:guitare:V"), jean("2f2b3a", "coat=veste/2f2b3a pose=tient o:guitare:V")])}
+${ANG(38, [...gb("c06bff", "nxnot", "applaudit"), "@robe/c06bff/fff pose=leve o:maracas:M", "@robe/c06bff/fff pose=leve o:micro:M", "@robe/fff/c06bff pose=leve o:micro:M", "@robe/2f2b3a/fff bagues=1 pose=leve o:micro:M"])}
+= 1/.9 cc | ------ | etoiles ; etoiles ; o:montgolfiere etoiles ; o:montgolfiere coeurs ; o:montgolfiere coeurs ; o:montgolfiere coeurs | Pour l'anniversaire d'Angèle, Victor lui offre un vol en montgolfière au lever du soleil. Elle n'a jamais été aussi haut, ni aussi heureuse.
+${VA2(39, [...gb("ff9f5c", "soleil", "tete"), "@tee/fff/ff9f5c pose=leve", "@tee/fff/ff9f5c pose=coucou o:appareil:M", jean("fff", "coat=veste/5f7fa8 pose=tient o:polaroid:M"), jean("fff", "coat=veste/5f7fa8 pose=ouvert")])}
+${ANG(39, [...gb("ffd84d", "soleil", "joues"), "@robe/ffd84d/fff pose=leve", "@robe/ffd84d/fff pose=coucou", "@robe/fff/ffd84d pose=ouvert", "@robe/ffb6c8/fff bagues=1 pose=ouvert"])}
+= 1/.9 cc | --m--- | confettis ; confettis ; o:cadeau confettis ; o:cadeau coeurs ; o:cadeau confettis ; o:cadeau coeurs | Surprise ! Victor a caché un cadeau pour Angèle derrière son dos toute la soirée. Dedans : un bracelet doré, pareil que ceux qu'elle porte tout le temps.
+${VA2(40, [...gb("e5485a", "etoile", "applaudit"), "@tee/fff/e5485a pose=tient o:cadeau:V", "@tee/fff/e5485a cr=fete pose=tient o:cadeau:V", jean("2f2b3a", "pose=tient o:cadeau:V"), jean("2f2b3a", "coat=veste/2f2b3a pose=tient o:cadeau:V")])}
+${ANG(40, [...gb("ff9fb8", "coeur", "applaudit"), "@robe/ff9fb8/fff cr=fete pose=applaudit", "@robe/ff9fb8/fff pose=joues", "@robe/ffb6c8/fff bagues=1 pose=joues", "@robe/ffb6c8/fff bagues=1 pose=coucou"])}
+= 1/.9 cc | --m--- | etoiles ; etoiles ; etoiles ; etoiles coeurs ; etoiles coeurs ; etoiles coeurs | Victor et Angèle dansent sous les étoiles, sans musique. Angèle dit que la musique, c'est Victor qui la fredonne (faux).
+${VA2(41, [...gb("2f3566", "etoile", "tete", "nuit etoiles"), "@pj/2f3566/fff mo=etoile nuit", "@tee/2f3566/fff pose=ouvert nuit", jean("2f2b3a", "pose=ouvert nuit"), jean("2f2b3a", "coat=veste/2f3566 pose=ouvert nuit")])}
+${ANG(41, [...gb("fff", "etoile", "joues", "nuit"), "@robe/fff/2f3566 mo=etoile nuit", "@princesse/fff/2f3566 pose=ouvert nuit", "@robe/2f3566/ffd84d mo=etoile pose=ouvert nuit", "@princesse/2f3566/ffd84d bagues=1 pose=ouvert nuit"])}
+= 1/.9 cc | ------ | rire ; rire ; o:arceau rire ; o:arceau etoiles ; o:arceau etoiles ; o:arceau coeurs | Victor apprend à Angèle à tirer au panier. Elle rate les dix premiers, marque le onzième, et fait une danse de la victoire.
+${VA2(42, [...gb("ff7a2c", "raye", "applaudit", "o:balle:S"), "@short/ff7a2c/fff pose=leve o:balle:M", sport("ff7a2c", "pose=coucou"), "@short/ff7a2c/fff dessin=nxm pose=applaudit", "@short/2f3566/ffd84d dessin=nxm pose=applaudit"])}
+${ANG(42, [...gb("ff9fb8", "pois", "pieds"), "@short/ff9fb8/fff pose=leve o:balle:M", "@short/ff9fb8/fff pose=tient o:basket:V hs=queue", "@short/fff/ff9fb8 pose=leve o:basket:M hs=queue", "@short/ffb6c8/fff pose=victoire hs=queue etoiles"])}
+= 1/.9 cc | ---m-- | coeurs mia:dort ; rire mia:pelote ; o:coquille rire mia:souris ; o:voilier coeurs mia:allonge ; o:voilier rire mia:epaule ; o:voilier coeurs mia:bras | Victor, Angèle et Mia à la plage. Mia déteste l'eau, alors elle surveille les serviettes, couchée sur le sable chaud comme une reine.
+${VA2(50, [...gb("5fd0c9", "vague", "pieds", "o:seau:S"), "@short/5fd0c9/fff mo=vague pose=bras o:seau:S", "@short/24508f/fff mo=vague pose=coucou o:pelle:M", "@short/fff/5fd0c9 pose=tient o:planche:V", "@short/2f2b3a/fff pose=tient o:planche:S"], MIA)}
+${ANG(50, [...gb("ff9fb8", "vague", "pieds", "o:coquille:S"), "@robe/ff9fb8/fff mo=vague pose=tient o:coquille:M", "@robe/ffb6c8/fff pose=tient o:seau:V", "@robe/fff/ffb6c8 pose=coucou", "@robe/ffb6c8/fff bagues=1 pose=hanche"])}
+= 1/.9 cc | ------ | neige mia:sol ; neige mia:souris ; o:bonhomme neige mia:debout ; o:luge neige rire mia:brasD ; o:bonhomme neige mia:griffe ; o:bonhomme neige coeurs mia:tete | Victor, Angèle et Mia à la montagne. Mia découvre la neige : elle lève chaque patte en secouant la tête, très offensée, puis réclame de rentrer près du feu.
+${VA2(51, [...gb("e5485a", "nxflo", "pieds"), "@hoodie/e5485a/fff pose=bras", "@hoodie/e5485a/fff cr=nxbonnet pose=leve o:boule:M", jean("2f2b3a", "coat=echarpeT/e5485a pose=tient o:skis:V"), jean("2f2b3a", "coat=echarpeT/e5485a cr=nxbonnet pose=coucou")], MIA)}
+${ANG(51, [...gb("fff", "nxflo", "tete"), "@pj/fff/c9dcf5 pose=bras", "@tee/fff/c9dcf5 coat=echarpeT/ff9fb8 pose=tient", "@patte/fff/fff c3=c9dcf5 coat=echarpeT/ff9fb8 pose=tient o:skis:V", "@patte/fff/fff c3=fff coat=echarpeT/ff9fb8 cr=nxbonnet pose=coucou"])}
+= 1/.9 cc | ------ | etoiles mia:sol ; etoiles mia:dort ; o:montgolfiere etoiles mia:bras ; o:montgolfiere coeurs mia:epaule ; o:montgolfiere etoiles mia:debout ; o:montgolfiere coeurs mia:brasD | Victor, Angèle et Mia en montgolfière. Mia regarde le paysage de très haut, les moustaches au vent : c'est le premier chat du quartier à avoir vu les nuages de près.
+${VA2(52, [...gb("ff9f5c", "nuage", "tete"), "@tee/fff/ff9f5c pose=tient", "@tee/fff/ff9f5c pose=coucou o:longuevue:M", jean("fff", "coat=veste/5f7fa8 pose=tient o:appareil:M"), jean("fff", "coat=veste/5f7fa8 pose=ouvert")], MIA)}
+${ANG(52, [...gb("ffd84d", "nuage", "joues"), "@robe/ffd84d/fff pose=leve", "@robe/ffd84d/fff pose=coucou", "@robe/fff/ffd84d pose=ouvert", "@robe/ffb6c8/fff bagues=1 pose=tient"])}
+= 1/.9 cc | ------ | notes mia:sol ; zz mia:dort ; o:livreO zz mia:allonge ; o:livreO zz mia:griffe ; o:livreO zz mia:dort ; o:livreO coeurs mia:brasD | Victor, Angèle et Mia à la bibliothèque. Victor et Angèle révisent, Mia dort sur le livre le plus gros. Personne n'ose la réveiller, même pas la bibliothécaire.
+${VA2(53, [...gb("5fa8f0", "nxnum", "livre"), "@tee/fff/5fa8f0 pose=tient o:livre:V", "@tee/fff/5fa8f0 pose=tient o:livreM:V", jean("fff", "coat=gilet/24508f pose=menton o:livreM:S"), jean("fff", "coat=gilet/24508f pose=tient o:livreA:V")], MIA)}
+${ANG(53, [...gb("ff9fb8", "coeur", "livre"), "@robe/ff9fb8/fff pose=tient o:livre:V", "@robe/ff9fb8/fff pose=tient o:carnet:V", "@tee/fff/ff9fb8 pose=tient o:livreO:V hs=queue", "@patte/ffb6c8/ffb6c8 c3=fff bagues=1 pose=tient hs=queue"])}
+= 1/.9 cc | --m--- | etoiles mia:sol ; etoiles mia:pelote ; o:monas etoiles mia:epaule ; o:monas coeurs mia:souris ; o:monas etoiles mia:bras ; o:monas coeurs mia:tete | Victor, Angèle et Mia en voyage à Jakarta, devant le Monas et sa flamme dorée. Mia goûte un peu de poisson grillé et décide que l'Indonésie est son pays préféré.
+${VA2(54, [...gb("ffd84d", "soleil", "pieds"), "@short/ffd84d/fff pose=leve", "@tee/fff/e5485a pose=coucou o:appareil:M", jean("fff", "coat=gilet/a8601c pose=tient"), jean("fff", "coat=veste/e5485a pose=coucou")], MIA)}
+${ANG(54, [...gb("fff", "fleur", "leve"), "@robe/fff/e5485a mo=fleur pose=leve", "@robe/fff/e5485a mo=fleur pose=coucou", "@robe/e5485a/fff mo=fleur pose=ouvert", "@robe/fff/e5485a mo=fleur bagues=1 pose=hanche"])}
+= 1/.9 cc | ------ | coeurs mia:dort ; rire mia:souris ; o:tournesol rire mia:debout ; o:tournesol coeurs mia:griffe ; o:tournesol rire mia:allonge ; o:tournesol coeurs mia:epauleD | Victor, Angèle et Mia dans un champ de tournesols. Mia poursuit un papillon, le rate, et fait comme si elle ne l'avait jamais vraiment voulu.
+${VA2(55, [...gb("7fc98a", "fleur", "pieds"), "@short/7fc98a/fff pose=bras", "@tee/fff/7fc98a pose=coucou o:filet:M", jean("fff", "pose=tient o:appareil:M"), jean("fff", "coat=gilet/7fc98a pose=coucou")], MIA)}
+${ANG(55, [...gb("ffd84d", "fleur", "leve", "o:fleurP:S"), "@robe/ffd84d/fff mo=fleur pose=tient o:fleurP:M", "@robe/ffd84d/fff mo=fleur pose=tient o:tournesol:M", "@robe/fff/ffd84d mo=fleur cr=fleur pose=coucou", "@robe/ffd84d/fff mo=fleur cr=fleur bagues=1 pose=tient o:bouquet:V"])}
+= 1/.9 cc | --m--- | neige mia:sol ; neige mia:dort ; o:cadeau neige mia:griffe ; o:cadeau neige coeurs mia:brasD ; o:cadeau neige mia:pelote ; o:cadeau neige coeurs mia:bras | Victor, Angèle et Mia fêtent Noël au chaud. Mia ignore son cadeau mais adore le papier, le ruban et surtout le carton.
+${VA2(56, [...gb("e5485a", "nxflo", "tete"), "@pj/e5485a/fff mo=nxflo pose=tient o:cadeau:V", "@hoodie/e5485a/fff pose=tient o:cadeau:V", jean("2f2b3a", "coat=echarpeT/e5485a pose=coucou o:tasse:M"), jean("2f2b3a", "coat=echarpeT/e5485a pose=tient")], MIA)}
+${ANG(56, [...gb("fff", "nxflo", "joues"), "@pj/fff/e5485a mo=nxflo pose=joues", "@robe/e5485a/fff mo=nxflo pose=tient", "@patte/fff/fff c3=e5485a coat=echarpeT/e5485a pose=tient o:tasse:M", "@robe/e5485a/fff bagues=1 pose=coucou"])}
+= 1/.9 cc | ------ | etoiles mia:sol ; rire mia:souris ; o:voilier rire mia:debout ; o:voilier etoiles mia:epaule ; o:voilier coeurs mia:bras ; o:voilier coeurs mia:teteD | Victor, Angèle et Mia font le tour du lac en bateau. Mia, capitaine autoproclamée, se tient à l'avant et surveille les canards.
+${VA2(57, [...gb("24508f", "vague", "pieds"), "@short/24508f/fff pose=bras o:bateau:S", "@tee/fff/24508f pose=leve o:longuevue:M", "@tee/fff/24508f coat=bouee/ pose=tient", jean("fff", "coat=veste/24508f pose=hanche")], MIA)}
+${ANG(57, [...gb("fff", "vague", "tete"), "@robe/fff/24508f mo=raye pose=coucou", "@robe/fff/24508f mo=raye pose=leve", "@tee/fff/24508f mo=raye pose=coucou hs=queue", "@robe/fff/24508f mo=raye bagues=1 pose=hanche"])}
+`.trim().split("\n");
+  if (X.addDuos) { const L = X.addDuos(D2, { noWink: true, theme: "victor", suffix: "-b", rename: d => { if (d.nxDuo.A.compagnon) d.name = d.name.replace(" et ", ", ") + " et Mia"; } }) || [];
+    A.NX_VICTOR_DUOS = (A.NX_VICTOR_DUOS || 0) + L.length; }
 })();
